@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { rpcTransport } from "@/lib/supabase/rpc";
-import { universityDateTimeInputToIso } from "@/lib/time-format";
+import {
+  formatDayHeading,
+  formatSlotTimeRange,
+  universityDateTimeInputToIso,
+} from "@/lib/time-format";
 import {
   bookingInputSchema,
   bulkReassignInputSchema,
@@ -53,6 +57,36 @@ async function callerProfile() {
     .maybeSingle();
 
   return { supabase, profile: profile ?? null };
+}
+
+/** Safe, human-readable detail for a group booking conflict raised by the RPC. */
+function groupBookingDetail(rawDetails: string | null | undefined): string | undefined {
+  if (!rawDetails) return undefined;
+  try {
+    const value = JSON.parse(rawDetails) as {
+      studentName?: unknown;
+      slotStartsAt?: unknown;
+      slotEndsAt?: unknown;
+    };
+    if (
+      typeof value.slotStartsAt !== "string" ||
+      typeof value.slotEndsAt !== "string" ||
+      Number.isNaN(Date.parse(value.slotStartsAt)) ||
+      Number.isNaN(Date.parse(value.slotEndsAt))
+    ) {
+      return undefined;
+    }
+    const name =
+      typeof value.studentName === "string" && value.studentName.trim().length > 0
+        ? value.studentName.trim()
+        : "another group member";
+    return `Booked by ${name} — ${formatDayHeading(value.slotStartsAt)}, ${formatSlotTimeRange(
+      value.slotStartsAt,
+      value.slotEndsAt,
+    )}.`;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Staff creates a period for an offering they staff (RLS enforces both). */
@@ -153,7 +187,13 @@ export async function bookSlotAction(formData: FormData): Promise<ActionResult> 
     p_period_id: parsed.data.periodId,
     p_slot_id: parsed.data.slotId,
   });
-  if (error) return { ok: false, error: mapRpcError(error.message) };
+  if (error) {
+    const key = mapRpcError(error.message);
+    if (key === "groupAlreadyBooked") {
+      return { ok: false, error: key, detail: groupBookingDetail(error.details) };
+    }
+    return { ok: false, error: key };
+  }
 
   revalidatePath("/app/bookings");
   revalidatePath(`/app/bookings/${parsed.data.periodId}`);
