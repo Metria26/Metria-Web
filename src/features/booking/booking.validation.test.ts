@@ -159,6 +159,7 @@ describe("stable error code mapping (api-contracts.md)", () => {
   it("maps every booking RPC code to its i18n key", () => {
     expect(mapRpcError("slot_full")).toBe("slotFull");
     expect(mapRpcError("already_booked")).toBe("alreadyBooked");
+    expect(mapRpcError("group_already_booked")).toBe("groupAlreadyBooked");
     expect(mapRpcError("cutoff_passed")).toBe("cutoffPassed");
     expect(mapRpcError("slot_ended")).toBe("slotEnded");
     expect(mapRpcError("not_active")).toBe("notActive");

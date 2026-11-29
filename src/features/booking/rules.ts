@@ -47,6 +47,8 @@ export function mapRpcError(message: string | null | undefined): string {
       return "slotFull";
     case "already_booked":
       return "alreadyBooked";
+    case "group_already_booked":
+      return "groupAlreadyBooked";
     case "cutoff_passed":
       return "cutoffPassed";
     case "slot_ended":

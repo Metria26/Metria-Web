@@ -39,9 +39,14 @@ function FormError({ state, testId }: { state: ActionResult | null; testId: stri
   const t = useTranslations("Booking");
   if (!state || state.ok) return null;
   return (
-    <p role="alert" data-testid={testId} className="text-sm text-destructive">
-      {t(`errors.${state.error}`)}
-    </p>
+    <div className="grid gap-1">
+      <p role="alert" data-testid={testId} className="text-sm text-destructive">
+        {t(`errors.${state.error}`)}
+      </p>
+      {state.error === "groupAlreadyBooked" && state.detail ? (
+        <p className="text-xs text-muted-foreground">{state.detail}</p>
+      ) : null}
+    </div>
   );
 }
 

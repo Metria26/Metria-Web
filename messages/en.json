@@ -657,6 +657,7 @@
       "invalidReference": "The selected offering or section no longer exists.",
       "slotFull": "This slot is full. Pick another slot.",
       "alreadyBooked": "You already have a booking in this period.",
+      "groupAlreadyBooked": "Your group already has a booking in this period.",
       "cutoffPassed": "The cancellation cutoff has passed for this slot.",
       "slotEnded": "This slot already took place.",
       "notActive": "This booking is no longer active.",

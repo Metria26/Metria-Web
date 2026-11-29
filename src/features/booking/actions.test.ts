@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applySlotRestructureAction, moveBookingSlotAction } from "./actions";
+import { applySlotRestructureAction, bookSlotAction, moveBookingSlotAction } from "./actions";
 import {
   defaultDayInputs,
   previewRestructure,
@@ -230,5 +230,59 @@ describe("moveBookingSlotAction", () => {
     const result = await moveBookingSlotAction(moveFormData());
 
     expect(result).toEqual({ ok: false, error: "slotFull" });
+  });
+});
+
+describe("bookSlotAction group validation", () => {
+  beforeEach(() => {
+    rpc.mockReset();
+    revalidatePath.mockReset();
+    createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "auth-1" } } }) },
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            maybeSingle: vi
+              .fn()
+              .mockResolvedValue({ data: { id: "profile-1", university_id: "university-1" } }),
+          })),
+        })),
+      })),
+      rpc,
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  function bookFormData(): FormData {
+    const formData = new FormData();
+    formData.set("periodId", PERIOD_ID);
+    formData.set("slotId", uuid("aaaaaaaa", 1));
+    return formData;
+  }
+
+  it("shows who already booked for the student's group", async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: {
+        message: "group_already_booked",
+        details: JSON.stringify({
+          studentName: "Student A",
+          slotStartsAt: iso(WEDNESDAY, "13:00"),
+          slotEndsAt: iso(WEDNESDAY, "13:15"),
+        }),
+      },
+    });
+
+    const result = await bookSlotAction(bookFormData());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBe("groupAlreadyBooked");
+      expect(result.detail).toContain("Booked by Student A");
+      expect(result.detail).toContain("Wednesday, 2 Dec 2026");
+      expect(result.detail).toContain("1:00 pm");
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
