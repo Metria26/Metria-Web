@@ -12,7 +12,7 @@ import { studentEmailLocalPart, compareStudentsByEmail } from "@/lib/student-sor
 import { ConfirmDeleteDialogButton } from "@/components/ui/confirm-delete-dialog";
 import { deleteBookingAction } from "@/features/booking/actions";
 import { ExportControls } from "./export-controls";
-import { ReassignForm } from "./forms";
+import { MoveSlotForm, ReassignForm } from "./forms";
 
 /**
  * Staff-only roster of every booking in a period (T-A students are never sent
@@ -203,6 +203,13 @@ export function PeriodBookingsTable({
                     <td className="min-w-0 px-3 py-3 align-top">
                       {row.booking_id ? (
                         <div className="flex flex-wrap items-start gap-2">
+                          <MoveSlotForm
+                            periodId={periodId}
+                            bookingId={row.booking_id}
+                            currentSlotId={row.slot_id}
+                            slots={slots}
+                            compact
+                          />
                           <ReassignForm
                             periodId={periodId}
                             bookingId={row.booking_id}
