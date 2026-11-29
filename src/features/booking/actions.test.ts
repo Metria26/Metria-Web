@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applySlotRestructureAction } from "./actions";
+import { applySlotRestructureAction, moveBookingSlotAction } from "./actions";
 import {
   defaultDayInputs,
   previewRestructure,
@@ -177,5 +177,58 @@ describe("applySlotRestructureAction", () => {
       "[applySlotRestructure] RPC failed",
       expect.objectContaining({ code: "42P01" }),
     );
+  });
+});
+
+describe("moveBookingSlotAction", () => {
+  const bookingId = uuid("ffffffff", 1);
+  const targetSlotId = uuid("aaaaaaaa", 1);
+
+  beforeEach(() => {
+    rpc.mockReset();
+    revalidatePath.mockReset();
+    createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "auth-1" } } }) },
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            maybeSingle: vi
+              .fn()
+              .mockResolvedValue({ data: { id: "profile-1", university_id: "university-1" } }),
+          })),
+        })),
+      })),
+      rpc,
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  function moveFormData(): FormData {
+    const formData = new FormData();
+    formData.set("periodId", PERIOD_ID);
+    formData.set("bookingId", bookingId);
+    formData.set("targetSlotId", targetSlotId);
+    return formData;
+  }
+
+  it("moves one booking with the staff RPC and refreshes the period", async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+
+    await expect(moveBookingSlotAction(moveFormData())).resolves.toEqual({ ok: true });
+
+    expect(rpc).toHaveBeenCalledWith("move_booking_slot", {
+      p_booking_id: bookingId,
+      p_slot_id: targetSlotId,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith(`/app/bookings/${PERIOD_ID}`);
+  });
+
+  it("maps a full target slot back to a stable error key", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "slot_full" } });
+
+    const result = await moveBookingSlotAction(moveFormData());
+
+    expect(result).toEqual({ ok: false, error: "slotFull" });
   });
 });

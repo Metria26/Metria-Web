@@ -56,6 +56,13 @@ export const switchBookingInputSchema = z.object({
   targetSlotId: z.string().uuid("slotRequired"),
 });
 
+/** Staff: move one named booking to another slot in the same period. */
+export const moveBookingSlotInputSchema = z.object({
+  periodId: z.string().uuid("periodRequired"),
+  bookingId: z.string().uuid("bookingRequired"),
+  targetSlotId: z.string().uuid("slotRequired"),
+});
+
 /** Staff capacity edit; the RPC refuses going below current active bookings. */
 export const slotCapacityInputSchema = z.object({
   slotId: z.string().uuid("slotRequired"),

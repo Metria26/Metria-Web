@@ -11,6 +11,7 @@ import {
   createPeriodAction,
   createSlotAction,
   generateSlotsAction,
+  moveBookingSlotAction,
   redistributeEvaluatorsAction,
   removeEvaluatorAction,
   reassignEvaluatorAction,
@@ -19,8 +20,8 @@ import {
   updateSlotCapacityAction,
 } from "@/features/booking/actions";
 import { planBulkSlots } from "@/features/booking/bulk-slots";
-import type { BookingEvaluator } from "@/features/booking/overview";
-import { formatSlotTime } from "@/lib/time-format";
+import type { BookingEvaluator, BookingSlotOverview } from "@/features/booking/overview";
+import { formatShortDay, formatSlotTime } from "@/lib/time-format";
 
 type SelectOption = { id: string; label: string };
 type SectionOption = SelectOption & { offeringId: string };
@@ -974,6 +975,95 @@ export function RemoveEvaluatorForm({
       >
         {pending ? t("saving") : t("actions.removeEvaluator")}
       </button>
+    </form>
+  );
+}
+
+/** Staff: move one booking to a different slot in the same period. */
+export function MoveSlotForm({
+  periodId,
+  bookingId,
+  currentSlotId,
+  slots,
+  compact = false,
+}: {
+  periodId: string;
+  bookingId: string;
+  currentSlotId: string;
+  slots: BookingSlotOverview[];
+  compact?: boolean;
+}) {
+  const t = useTranslations("Booking");
+  const [targetSlotId, setTargetSlotId] = useState("");
+  const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
+    async (_prev, formData) => moveBookingSlotAction(formData),
+    null,
+  );
+
+  const slotOptions = useMemo(
+    () =>
+      slots.map((slot) => ({
+        id: slot.id,
+        remaining: Math.max(slot.capacity - slot.booked, 0),
+        label: `${formatShortDay(slot.starts_at)} ${formatSlotTime(slot.starts_at)} – ${formatSlotTime(slot.ends_at)}`,
+      })),
+    [slots],
+  );
+
+  return (
+    <form
+      action={formAction}
+      className={compact ? "grid gap-1" : "grid max-w-md gap-3"}
+      data-testid={`move-slot-form-${bookingId.slice(0, 8)}`}
+    >
+      <input type="hidden" name="periodId" value={periodId} />
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <label className="grid gap-1">
+        {compact ? null : <span className={labelClass}>{t("moveSlot.selectSlot")}</span>}
+        <select
+          name="targetSlotId"
+          required
+          value={targetSlotId}
+          onChange={(event) => setTargetSlotId(event.target.value)}
+          className={
+            compact
+              ? "h-8 w-full rounded-lg border border-input bg-background px-2 text-xs"
+              : fieldClass
+          }
+          data-testid={`move-slot-${bookingId.slice(0, 8)}`}
+        >
+          <option value="" disabled>
+            {t("selectPlaceholder")}
+          </option>
+          {slotOptions.map((slot) => (
+            <option
+              key={slot.id}
+              value={slot.id}
+              disabled={slot.id === currentSlotId || slot.remaining === 0}
+            >
+              {slot.label} · {t("moveSlot.seatsLeft", { count: slot.remaining })}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="submit"
+        disabled={
+          pending || slotOptions.every((slot) => slot.id === currentSlotId || slot.remaining === 0)
+        }
+        className={
+          compact
+            ? "inline-flex h-8 items-center rounded-lg border border-primary/40 bg-primary/5 px-2 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+            : buttonClass
+        }
+        data-testid={`move-slot-submit-${bookingId.slice(0, 8)}`}
+      >
+        {pending ? t("saving") : t("actions.moveSlot")}
+      </button>
+      <FormError state={state} testId={`move-slot-error-${bookingId.slice(0, 8)}`} />
+      {state?.ok ? (
+        <span className="text-xs text-muted-foreground">{t("moveSlot.success")}</span>
+      ) : null}
     </form>
   );
 }

@@ -615,6 +615,7 @@
       "deleteSlot": "Delete slot",
       "delete": "Delete",
       "switchHere": "Switch here",
+      "moveSlot": "Move slot",
       "saveCapacity": "Save",
       "addEvaluator": "Add evaluator",
       "saveEvaluators": "Save evaluators",
@@ -790,6 +791,11 @@
       "redistributeHint": "Spreads all active bookings evenly across every evaluator in this period. New or removed evaluators are included automatically.",
       "redistributed": "Evaluations redistributed evenly."
     },
+    "moveSlot": {
+      "selectSlot": "New slot",
+      "seatsLeft": "{count, plural, =0 {full} =1 {1 seat left} other {# seats left}}",
+      "success": "Student moved to the new slot."
+    },
     "export": {
       "evaluator": "Evaluator",
       "all": "All evaluators",
@@ -849,7 +855,7 @@
       "colEmail": "Roll / email",
       "colBookedAt": "Booked at",
       "colEvaluator": "Evaluator",
-      "colActions": "Reassign / delete",
+      "colActions": "Move / reassign / delete",
       "empty": "No bookings yet.",
       "orderingNote": "Ordered by slot time, then roll number/email (A→Z)."
     }

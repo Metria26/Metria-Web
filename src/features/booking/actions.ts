@@ -11,6 +11,7 @@ import {
   deleteBookingInputSchema,
   evaluatorsInputSchema,
   evaluatorInputSchema,
+  moveBookingSlotInputSchema,
   periodInputSchema,
   reassignEvaluatorInputSchema,
   redistributeInputSchema,
@@ -330,6 +331,34 @@ export async function switchSlotAction(formData: FormData): Promise<ActionResult
   if (error) return { ok: false, error: mapRpcError(error.message) };
 
   revalidatePath(`/app/bookings/${parsed.data.periodId}`);
+  revalidatePath("/app/bookings");
+  revalidatePath("/app");
+  return { ok: true };
+}
+
+/**
+ * Staff: move one student's booking to another slot. The RPC keeps the booking
+ * row (and therefore its history/exports) and picks a free seat with its
+ * pre-assigned evaluator in the target slot.
+ */
+export async function moveBookingSlotAction(formData: FormData): Promise<ActionResult> {
+  const { supabase, profile } = await callerProfile();
+  if (!profile) return { ok: false, error: "notAuthorized" };
+
+  const parsed = moveBookingSlotInputSchema.safeParse({
+    periodId: emptyToUndefined(formData.get("periodId")),
+    bookingId: emptyToUndefined(formData.get("bookingId")),
+    targetSlotId: emptyToUndefined(formData.get("targetSlotId")),
+  });
+  if (!parsed.success) return { ok: false, error: "invalidInput" };
+
+  const { error } = await rpcTransport(supabase).rpc("move_booking_slot", {
+    p_booking_id: parsed.data.bookingId,
+    p_slot_id: parsed.data.targetSlotId,
+  });
+  if (error) return { ok: false, error: mapRpcError(error.message) };
+
+  revalidatePeriod(parsed.data.periodId);
   revalidatePath("/app/bookings");
   revalidatePath("/app");
   return { ok: true };
