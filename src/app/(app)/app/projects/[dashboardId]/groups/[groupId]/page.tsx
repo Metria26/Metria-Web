@@ -55,7 +55,7 @@ export default async function ProjectGroupDetailPage({
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, offering_id, status, deadline_at, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval",
+      "id, title, offering_id, status, deadline_at, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_project_links",
     )
     .eq("id", group.dashboard_id)
     .maybeSingle();
@@ -246,9 +246,11 @@ export default async function ProjectGroupDetailPage({
         </div>
       </Section>
 
-      <Section title={t("sections.links")}>
-        <LinksManager groupId={group.id} links={links} editable />
-      </Section>
+      {dashboard.allow_project_links ? (
+        <Section title={t("sections.links")}>
+          <LinksManager groupId={group.id} links={links} editable />
+        </Section>
+      ) : null}
 
       <Section title={t("sections.reviews")}>
         <ReviewComposer groupId={group.id} />

@@ -21,6 +21,7 @@ export type DashboardFormDefaults = {
   requireMemberChangeApproval: boolean;
   allowIndividual: boolean;
   allowStudentGroups: boolean;
+  allowProjectLinks: boolean;
   minMembers: number;
   maxMembers: number;
   groupIdPrefix: string;
@@ -254,6 +255,14 @@ export function DashboardForm({
               defaultChecked={defaults?.allowStudentGroups ?? true}
             />
             {t("fields.allowStudentGroups")}
+          </label>
+          <label className={checkClass}>
+            <input
+              type="checkbox"
+              name="allowProjectLinks"
+              defaultChecked={defaults?.allowProjectLinks ?? false}
+            />
+            {t("fields.allowProjectLinks")}
           </label>
         </div>
       </fieldset>

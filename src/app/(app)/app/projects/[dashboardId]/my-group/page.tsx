@@ -44,7 +44,7 @@ export default async function MyGroupPage({
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, status, instructions, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, min_members, max_members, allow_individual",
+      "id, title, status, instructions, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, min_members, max_members, allow_individual, allow_project_links",
     )
     .eq("id", dashboardId)
     .maybeSingle();
@@ -367,9 +367,11 @@ export default async function MyGroupPage({
         ) : null}
       </Section>
 
-      <Section title={t("sections.links")}>
-        <LinksManager groupId={group.id} links={links} editable={canEditDetails} />
-      </Section>
+      {dashboard.allow_project_links ? (
+        <Section title={t("sections.links")}>
+          <LinksManager groupId={group.id} links={links} editable={canEditDetails} />
+        </Section>
+      ) : null}
 
       <Section title={t("sections.feedback")}>
         <ul className="grid gap-3" data-testid="feedback-list">
