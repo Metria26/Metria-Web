@@ -34,7 +34,7 @@ export default async function ManageProjectDashboardPage({
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_individual, allow_student_groups, min_members, max_members, group_id_prefix, offering_id",
+      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_individual, allow_student_groups, allow_project_links, min_members, max_members, group_id_prefix, offering_id",
     )
     .eq("id", dashboardId)
     .maybeSingle();
@@ -120,6 +120,7 @@ export default async function ManageProjectDashboardPage({
             requireMemberChangeApproval: dashboard.require_member_change_approval,
             allowIndividual: dashboard.allow_individual,
             allowStudentGroups: dashboard.allow_student_groups,
+            allowProjectLinks: dashboard.allow_project_links,
             minMembers: dashboard.min_members,
             maxMembers: dashboard.max_members,
             groupIdPrefix: dashboard.group_id_prefix,

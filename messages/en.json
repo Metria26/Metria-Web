@@ -125,6 +125,7 @@
       "groupIdPrefix": "Group ID prefix",
       "allowIndividual": "Allow individual (one-member) projects",
       "allowStudentGroups": "Let students create their own groups",
+      "allowProjectLinks": "Show Project Links section (Title / URL / Description)",
       "allowEditAfterSubmission": "Allow edits after submission",
       "allowMemberChangesAfterSubmission": "Allow member changes after submission",
       "requireMemberChangeApproval": "Require TA approval for member changes"
