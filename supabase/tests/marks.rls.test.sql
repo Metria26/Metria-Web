@@ -70,25 +70,48 @@ SELECT set_config('test.released_id', gen_random_uuid()::text, false);
 SELECT set_config('test.batch1', gen_random_uuid()::text, false);
 SELECT set_config('test.batch2', gen_random_uuid()::text, false);
 SELECT set_config('test.batch3', gen_random_uuid()::text, false);
+SELECT set_config('test.section_a_id', (SELECT s.id::text FROM public.sections s WHERE s.university_id = current_setting('test.fast_id')::uuid AND s.offering_id = current_setting('test.offering_id')::uuid AND s.section_code = 'A'), false);
+SELECT set_config('test.section_b_id', (SELECT s.id::text FROM public.sections s WHERE s.university_id = current_setting('test.fast_id')::uuid AND s.offering_id = current_setting('test.offering_id')::uuid AND s.section_code = 'B'), false);
+SELECT set_config('test.section_a_activity_id', gen_random_uuid()::text, false);
+SELECT set_config('test.section_b_activity_id', gen_random_uuid()::text, false);
+SELECT set_config('test.section_b_activity2_id', gen_random_uuid()::text, false);
 
 INSERT INTO public.assessments (id, university_id, offering_id, title, assessment_type, total, weight, visibility)
 SELECT current_setting('test.released_id')::uuid, current_setting('test.fast_id')::uuid, current_setting('test.offering_id')::uuid,
        'Released Quiz', 'quiz', 10, 10, 'students'
 WHERE NOT EXISTS (SELECT 1 FROM public.assessments WHERE university_id = current_setting('test.fast_id')::uuid AND title = 'Released Quiz');
 
+-- Same title in two sections: the caller (section A) must only get the A copy.
+INSERT INTO public.assessments (id, university_id, offering_id, section_id, title, assessment_type, total, weight, visibility)
+VALUES
+  (current_setting('test.section_a_activity_id')::uuid, current_setting('test.fast_id')::uuid,
+   current_setting('test.offering_id')::uuid, current_setting('test.section_a_id')::uuid,
+   'Class Activity 1', 'activity', 10, 0, 'students'),
+  (current_setting('test.section_b_activity_id')::uuid, current_setting('test.fast_id')::uuid,
+   current_setting('test.offering_id')::uuid, current_setting('test.section_b_id')::uuid,
+   'Class Activity 1', 'activity', 10, 0, 'students'),
+  (current_setting('test.section_b_activity2_id')::uuid, current_setting('test.fast_id')::uuid,
+   current_setting('test.offering_id')::uuid, current_setting('test.section_b_id')::uuid,
+   'Class Activity 2', 'activity', 10, 0, 'students');
+
 SELECT set_config('test.quiz1_id', (SELECT a.id::text FROM public.assessments a WHERE a.university_id = current_setting('test.fast_id')::uuid AND a.title = 'Quiz 1'), false);
 
 -- Superuser marks: auth.uid() is null here, so the history trigger writes
 -- nothing (actor lookup fails closed) -- history is asserted via TA writes.
+-- The section-B mark simulates a wrong-section grade row; students must not read it.
 INSERT INTO public.marks (university_id, assessment_id, student_id, score, status)
 VALUES
   (current_setting('test.fast_id')::uuid, current_setting('test.released_id')::uuid,
    (SELECT id FROM public.profiles WHERE email = 'student.dev@lhr.nu.edu.pk'), 9, 'graded'),
   (current_setting('test.fast_id')::uuid, current_setting('test.quiz1_id')::uuid,
-   (SELECT id FROM public.profiles WHERE email = 'student.dev@lhr.nu.edu.pk'), 5, 'graded');
+   (SELECT id FROM public.profiles WHERE email = 'student.dev@lhr.nu.edu.pk'), 5, 'graded'),
+  (current_setting('test.fast_id')::uuid, current_setting('test.section_a_activity_id')::uuid,
+   (SELECT id FROM public.profiles WHERE email = 'rls.student@lhr.nu.edu.pk'), 7, 'graded'),
+  (current_setting('test.fast_id')::uuid, current_setting('test.section_b_activity_id')::uuid,
+   (SELECT id FROM public.profiles WHERE email = 'rls.student@lhr.nu.edu.pk'), 8, 'graded');
 
 -- Structural
-SELECT plan(69);
+SELECT plan(78);
 
 SELECT ok(to_regprocedure('private.confirm_mark_import(uuid)') IS NOT NULL,'confirm_mark_import installed');
 SELECT ok(to_regprocedure('private.offering_marksheet(uuid)') IS NOT NULL,'offering_marksheet installed');
@@ -433,8 +456,71 @@ SELECT is(
 );
 SELECT is(
   jsonb_array_length(private.offering_marksheet(current_setting('test.offering_id')::uuid)->'assessments'),
-  1,
+  2,
   'marksheet lists only assessments released to students'
+);
+SELECT is(
+  (SELECT count(*)::int
+   FROM jsonb_array_elements(private.offering_marksheet(current_setting('test.offering_id')::uuid)->'assessments') AS elem
+   WHERE elem->>'title' = 'Class Activity 1'),
+  1,
+  'marksheet shows one Class Activity 1 for the caller section'
+);
+SELECT ok(
+  EXISTS(
+    SELECT 1
+    FROM jsonb_array_elements(private.offering_marksheet(current_setting('test.offering_id')::uuid)->'assessments') AS elem
+    WHERE elem->>'id' = current_setting('test.section_a_activity_id')
+  ),
+  'marksheet includes the caller own-section assessment'
+);
+SELECT ok(
+  NOT EXISTS(
+    SELECT 1
+    FROM jsonb_array_elements(private.offering_marksheet(current_setting('test.offering_id')::uuid)->'assessments') AS elem
+    WHERE elem->>'id' = current_setting('test.section_b_activity_id')
+  ),
+  'marksheet excludes the other-section assessment'
+);
+SELECT is(
+  (private.offering_marksheet(current_setting('test.offering_id')::uuid)->'ownScores'
+    ->current_setting('test.section_a_activity_id')->>'score')::numeric,
+  7::numeric,
+  'ownScores contains the caller own-section mark'
+);
+SELECT ok(
+  private.offering_marksheet(current_setting('test.offering_id')::uuid)->'ownScores'
+    ->current_setting('test.section_b_activity_id') IS NULL,
+  'ownScores omits the other-section mark'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.marks
+   WHERE assessment_id = current_setting('test.section_b_activity_id')::uuid),
+  0,
+  'student cannot read a mark from another section'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.assessments
+   WHERE id = current_setting('test.section_b_activity_id')::uuid),
+  0,
+  'student cannot read an assessment from another section'
+);
+SELECT ok(
+  NOT EXISTS(
+    SELECT 1
+    FROM jsonb_array_elements(public.student_dashboard()->'upcoming_assessments') AS elem
+    WHERE elem->>'id' = current_setting('test.section_b_activity2_id')
+  ),
+  'dashboard excludes the other-section upcoming assessment'
+);
+SELECT ok(
+  NOT EXISTS(
+    SELECT 1
+    FROM jsonb_array_elements(public.student_dashboard()->'latest_marks') AS elem
+    WHERE elem->>'assessment_title' = 'Class Activity 1'
+      AND (elem->>'score')::numeric = 8
+  ),
+  'dashboard excludes the other-section latest mark'
 );
 SELECT is(
   (private.offering_marksheet(current_setting('test.offering_id')::uuid)->>'ownTotal')::numeric,
