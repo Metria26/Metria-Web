@@ -2,7 +2,7 @@
 
 > Purpose: executable cycle plan for the two-founder sprint before next semester (intake ~Jan 15-20, 2027). Replaces the completed MVP plan (kept in git history; living record stays `README.md`).
 > Audience: both owners + any coding agent executing a work package.
-> Status: ACTIVE - approved 2026-12-31 (Tier-0 blockers approved; public calculators/SEO included).
+> Status: ACTIVE - approved 2026-12-31 (Tier-0 blockers approved; TA ads revenue share included; public calculators/SEO displaced to post-release).
 > Baseline: `main` = `7251c7d` (merge of `origin/main@3ab940d` + local sync, 2026-12-31), tree clean.
 > Speed basis: 1 VD ("vibe-day") = one owner, full day (6-7 h), AI-assisted. Calibrated to recent repo velocity (Projects module ~2-3 calendar days; evaluator assignment/restructure/export suite ~4-5 days). Estimates include tests, docs, and merges - not code only.
 
@@ -12,12 +12,12 @@
 
 1. **Unblock real users before semester start.** Today a non-admin signup is a `pending` membership (sees an empty app) and the admin Memberships/Roles buttons are inert; terms exist only in seed; only an offering's creator can be staff. Fix these first.
 2. **Ship the highest-usage semester features** from `docs/NOT_FOR_DEV/features.md`: marks objections, coursework + link submissions, notifications (in-app + email), calendar + ICS.
-3. **Start the public traffic/ads engine**: SEO calculators + sitemap/robots/canonical basics.
+3. **Make ad revenue transparent to TAs**: first-party visit counting + attribution, admin earnings entry + immutable monthly revenue allocation, and a TA earnings dashboard showing how much each TA has earned from their traffic (so the app can expand to multiple TAs who see their own numbers).
 4. **Do it without hurting production** (Render Free + single cloud Supabase = staging-as-prod; production not in active use, must stay healthy).
 
-Baseline shipped today (for reference): auth + allowlist, roles/permissions + RLS, academics catalog + enrollment + bulk invites, marks + CSV importer + marksheets + analytics + announcements + dashboard, advanced booking (slots, capacity, cutoff, bulk generation, switch, evaluator seats/assignment, restructure, exports, group booking, staff move), Projects & Group Management module, ads (Adsterra/Hilltop/Monetag, consent, kill switches, admin), legal pages, read-only admin memberships/roles pages.
+Baseline shipped today (for reference): auth + allowlist, roles/permissions + RLS, academics catalog + enrollment + bulk invites, marks + CSV importer + marksheets + analytics + announcements + dashboard, advanced booking (slots, capacity, cutoff, bulk generation, switch, evaluator seats/assignment, restructure, exports, group booking, staff move), Projects & Group Management module, ads (Adsterra/Hilltop/Monetag, consent, kill switches, admin), legal pages, read-only admin memberships/roles pages. Monetization DB tables (`page_visits_raw`, `page_visits_daily`, `attribution_rules`, `earnings_entries`, `revenue_share_models`, `revenue_allocations`, payout tables) and flags (`analytics.visits.enabled`, `revenue.share.enabled`, `payouts.enabled`) already exist from `20261016200000_b_monetization_ads.sql`; permission `platform.manage_revenue` and private RPC name `close_revenue_month` are registered.
 
-Not built yet: objections, coursework, messaging, calendar, notifications, public calculators/SEO (no sitemap/robots), TA public pages/reviews, visit analytics/revenue/payouts, chatbot, admin flags/audit/moderation UI.
+Not built yet: objections, coursework, messaging, calendar, notifications, TA public pages/reviews, TA visit analytics/revenue share dashboard (tables/flags are schema-only), payout accounts/requests (10.9), public calculators/SEO (no sitemap/robots), chatbot, admin flags/audit/moderation UI.
 
 ---
 
@@ -42,7 +42,7 @@ Not built yet: objections, coursework, messaging, calendar, notifications, publi
 | **W1-B** Coursework + link submissions + course info | 6.1-6.4 | T-A010; `modules/coursework.md`; `schema|rls/functions coursework.sql` | Zohaib | 2.5 | D4, D6, D8 (half) |
 | **W1-C** Notifications: in-app inbox + email (no push) | 13.1 subset | T-A012 (partial); `modules/notifications-mobile.md`; schema docs; SYMBOL_REGISTRY event keys | Hassan | 2.0 | D7, D9 |
 | **W1-D** Calendar + timetable + ICS subscribe | 7.1 | T-A011 (partial); `modules/timetable-calendar.md`; schema docs | Zohaib | 1.5 | D8 (half), D10 |
-| **W2-A** Public SEO calculators + sitemap/robots/canonical | 11.3, 11.5 | T-B004; `docs/06-growth-and-ads/calculators-spec.md`; `docs/05-frontend/seo-master-spec.md` | Hassan | 1.5 | D11, D13 (half) |
+| **W2-A** TA ads revenue share: visit counting + attribution, admin earnings/monthly close, TA earnings dashboard (payouts 10.9 deferred) | 10.7, 10.8 (T-B005 + T-B006 core) | T-B005, T-B006; `docs/04-backend/analytics-and-revenue-engine.md`; `docs/03-database/{schema,rls,functions}/monetization.sql`; DECISIONS D6/D14/D15/D16 | Hassan | 1.5 | D11, D13 (half) |
 | **W0-C** Profile page + nav/copy cleanup | 1.4, 15.2 | features.md 1.4; limitations L3/L14/L15 | Zohaib | 0.5 | D12 (half) |
 | **W3** Reserve: hardening, ops, docs, security upgrade | - | README, DEP-2, AGENTS.md | H 0.5 / Z 1.5 | 2.0 | D12 half, D13 half, D14 |
 | **TOTAL** | | | **H 7.0 / Z 7.0** | **14.0** | D1-D14 + D15 joint |
@@ -51,17 +51,17 @@ Not built yet: objections, coursework, messaging, calendar, notifications, publi
 - **M1 (end D2):** Real-user path works end to end - admin can approve a signup, assign TA role, create a term, attach a co-TA to an offering.
 - **M2 (end D6):** Objections complete; coursework core complete.
 - **M3 (end D10):** Coursework, notifications, and calendar complete (all behind flags).
-- **M4 (end D13):** Feature freeze - calculators/SEO complete, profile/nav done, security upgrade done, docs caught up.
+- **M4 (end D13):** Feature freeze - revenue share (visits + earnings dashboard) complete, profile/nav done, security upgrade done, docs caught up.
 - **D14:** Production prep (cloud migrations, backup, hosted smoke, Spring 2027 term, guides).
 - **D15:** Release gate + flag activation + handover.
 
 **Descope ladder (if a work package slips, cut in this order; never cut Tier-0, RLS/authz tests, migrations safety, flags, release gate):**
-1. W2-A: ship GPA/CGPA + attendance + finals-needed, drop FAST relative/absolute (or keep absolute only); skip JSON-LD extras.
+1. W2-A: use the seeded 50% percentage model only (drop admin model-version UI), keep visit counting to authenticated `/app` offering/section pages + simple UA bot filter, and drop public-page attribution.
 2. W1-C: drop email, keep in-app inbox (keep email flag OFF).
 3. W1-D: keep personal entries + ICS; drop coursework-deadline aggregation into calendar if needed.
 4. W1-B: drop assignment guides + course info page editor; keep assignments + submissions + review.
 5. W1-A: keep raise + thread + statuses; drop the "resolve with mark change" UI (TA edits mark via existing marks entry, still logged by existing mark_history).
-6. W2-A: delay calculators entirely to post-release only if everything else is at risk; sitemap/robots can ship independently (tiny).
+6. W2-A: defer the revenue-share module only if everything else is at risk; TA dashboard can ship read-only from visits first and keep `revenue.share.enabled` OFF until allocations are ready.
 
 ---
 
@@ -103,9 +103,9 @@ Production = Render (`https://metria-web.onrender.com`, auto-deploys `main`) + s
 | 8 | Fri Jan 8 | Zohaib | W1-B Coursework pt 3 (0.5) + W1-D Calendar pt 1 (0.5) | Coursework e2e + docs done and merged + pushed; personal timetable entries CRUD on `/app/calendar` works locally |
 | 9 | Sat Jan 9 | Hassan | W1-C Notifications pt 2 (1.0) | Email adapter + preferences + logging; graceful failure; notifications merged + pushed; docs |
 | 10 | Sun Jan 10 | Zohaib | W1-D Calendar pt 2 (1.0) | Calendar aggregates bookings + coursework deadlines + entries; ICS export/subscribe route works; merged + pushed |
-| 11 | Mon Jan 11 | Hassan | W2-A Calculators pt 1 (1.0) | 4 calculator libs + pages render; spec test vectors green; metadata/canonical in place |
+| 11 | Mon Jan 11 | Hassan | W2-A Revenue share pt 1 (1.0) | Additive migration + `record_visit`/rollup/`close_revenue_month`/TA summary RPCs; `/api/visits` + consent beacon; admin `/admin/revenue` (earnings entry, model, close); allocation test vector green; pgTAP green |
 | 12 | Tue Jan 12 | Zohaib | W0-C Profile + nav/copy (0.5) + W3 reserve (0.5) | Profile editable + opt-in links; no dead nav links; stale copy fixed; tier-0 regression checks green; merged |
-| 13 | Wed Jan 13 | Hassan | W2-A Calculators pt 2 (0.5) + W3 reserve (0.5) | sitemap/robots/canonical live; calculators finished; Next security upgrade + docs done; **feature freeze**; merged + pushed |
+| 13 | Wed Jan 13 | Hassan | W2-A Revenue share pt 2 (0.5) + W3 reserve (0.5) | TA `/app/earnings` dashboard (own visits + allocated PKR + terms/history) + e2e journey (two TAs see only their own numbers); registry/traceability/README docs; Next security upgrade done; **feature freeze**; merged + pushed |
 | 14 | Thu Jan 14 | Zohaib | W3 Ops + docs (1.0) | Cloud == repo migrations; backup; hosted smoke green; Spring 2027 term + guides/README updated |
 | 15 | Fri Jan 15 | Joint | Release gate + flag activation | Section 12 checklist complete; flags ON; production smoke green; handover note written |
 
@@ -207,18 +207,34 @@ Scope:
 - Out: course meeting schedules, mutual free/busy, RRULE UI, email/push reminders.
 - Exit: calendar + valid ICS local; tests green; merged + pushed.
 
-### W2-A - Public SEO calculators + SEO basics (Hassan, D11 + D13 half, 1.5 VD) - T-B004, 11.3/11.5
+### W2-A - TA ads revenue share: visit counting + attribution, admin earnings/monthly close, TA earnings dashboard (Hassan, D11 + D13 half, 1.5 VD) - T-B005 + T-B006 core, features 10.7/10.8 (payouts 10.9 deferred)
 
-Load: `docs/08-delivery/lane-b/tasks/t-b004-seo-calculator-release.md`, `docs/06-growth-and-ads/calculators-spec.md`, `docs/05-frontend/seo-master-spec.md`, existing public pages + `src/features/ads/public-surface.ts` / adsterra path config.
+Load: `docs/08-delivery/lane-b/tasks/t-b005-visit-analytics-and-attribution.md`, `docs/08-delivery/lane-b/tasks/t-b006-revenue-allocation-and-payout-ledger.md` (core only), `docs/04-backend/analytics-and-revenue-engine.md`, `docs/03-database/{schema,rls,functions}/monetization.sql`, `docs/04-backend/api-contracts.md` (`POST /api/visits`, `close_revenue_month`), `docs/DECISIONS.md` D6/D14/D15/D16, `docs/10-ops/launch-checklist.md` (terms revenue disclosure), implemented schema `supabase/migrations/20261016200000_b_monetization_ads.sql`, flags/consent (`src/features/ads/consent.ts`), admin console patterns (`src/features/ads/admin/*`, `/admin` layout), and `offering_staff`.
+
+Why: we want to expand to multiple TAs who each see how much they earned from their visits. The monetization tables and flags already exist but are schema-only; this package turns them on.
 
 Scope:
-- `src/features/calculators/` pure functions + tests from the spec table: GPA/CGPA (credit-weighted, explicit repeat/withdrawal note), FAST-style absolute/relative grade (relative suppresses cohort-derived output below k; no identity data; explicit thresholds), finals-needed (weight 0 error, target already met -> 0, impossible case surfaced), attendance (held=0 undefined; threshold 0-100; max future absences). Rounding half-up; reset; malformed input errors. Share links encode only non-sensitive inputs in query; result-state URLs noindex + canonical to base.
-- Public pages (`(public)` route group): hub `/calculators` + `/calculators/gpa-cgpa`, `/calculators/fast-grading`, `/calculators/finals-needed`, `/calculators/attendance` (registered public prefix `/calculators/*`). Client components, accessible (labels/errors), mobile-first, unique title/description, canonical, internal links, explain assumptions + "not affiliated with any university" note. Mount existing consent/kill-gated public ad units on these pages only if the existing public ad path allowlist can be extended without touching flags/hosts/consent (never change ads flags; if risky, skip ad mounting this cycle and note it).
-- SEO basics: `src/app/sitemap.ts` (public URLs only, never `/app|/auth|/admin`; include legal + calculators + landing), `src/app/robots.ts` (allow public, disallow private areas, point to sitemap), shared metadata helper; JSON-LD optional if time.
-- Tests: vitest formula vectors + edge cases; e2e/public smoke (calculator renders without login, share link round-trips non-sensitive inputs, canonical/meta present, sitemap/robots contain/dissallow the right paths); lint/typecheck touched files; build passes (Next 16 metadata route docs in `node_modules/next/dist/docs/`).
-- Docs: registry delta only if new symbols/audit events; TRACEABILITY 11.3/11.5; README phase log.
-- Out: public catalog/assignment guides/blog/help content (11.2), WhatsApp share buttons (11.6), analytics events, PWA.
-- Exit: calculators + sitemap/robots live locally; tests green; merged.
+- **Additive migration (lane `b_`; tables already exist):**
+  - Earnings: additive FX/reason fields on `earnings_entries` (`fx_rate_to_pkr numeric`, `fx_rate_source text`, `pkr_amount_minor bigint`, `entry_type text default 'earning'` for signed adjustments, `reason text`), unique `(university_id, idempotency_key)`. Existing columns: `network_id`, `month`, `amount_minor`, `currency_code`, `statement_reference`.
+  - Attribution: seed a versioned default row in `attribution_rules` (version 1, effective_from migration date): authenticated offering/section pages -> `staff_pool` resolved server-side to that offering's `offering_staff` (equal split among staff for shared pages); every other page type -> `platform`. No public TA profiles exist yet (T-B007 post-release), so today's eligible TA traffic is offering/section page visits; document this and keep the rule version stored with aggregates.
+  - Visits: dedupe/rollup indexes on `page_visits_raw`/`page_visits_daily` supporting unique visits per `(university_id, visited_on, page_type, entity_type, entity_id, visitor_hash)` and monthly per-TA/offering rollups; add `rule_version`/`offering_id`/`ta_id` columns to `page_visits_daily` only if needed for allocation snapshots (keep additive).
+  - Functions (private + public wrappers per D-k, `search_path=''`, server-side auth/tenant checks, narrow grants):
+    - `record_visit` behind `POST /api/visits`: validates allowlisted page key + entity context; derives tenant/entity/staff from the authenticated session (never trusts client-supplied `ta_id`/`offering_id`); computes daily rotating salted hash (HMAC; raw IP never stored/persisted, UA only transient for bot filter; drops crawlers/no-JS/rate spikes; honors analytics consent); writes `page_visits_raw` with rule version; returns 204.
+    - `rollup_page_visits` (admin or inside close, idempotent): raw -> `page_visits_daily` unique visits per page/entity/day; 90-day raw retention purge documented as ops (no cron this cycle).
+    - `close_revenue_month(p_university_id, p_month)` (registered name; requires `platform.manage_revenue`): sums month earnings converted to PKR minor using recorded FX (half-up rounding at minor unit) and reconciled to statement; selects applicable `revenue_share_models` version (percentage model only this cycle; seed default 50% = 5000 bps row per university; rate-per-thousand deferred); TA pool = bps of attributable net earnings; weights = eligible visits per TA from daily aggregates via `offering_staff`; allocate floor + remainder minor units to platform; insert immutable `revenue_allocations` rows (`profile_id` per TA, `ta_amount_minor`; platform row `profile_id NULL`) with `model_snapshot` + `input_snapshot` (earnings entries, FX, model, visit counts, rule version); exact sum equals source (test vector: 1,000,000 paisa; 50% pool; weights 60/40 -> TA1 300,000, TA2 200,000, platform 500,000); stable error if month already closed; no update/delete.
+    - `ta_earnings_summary` (list/detail RPC): caller's own rows only (profile from `auth.uid()`); returns own visit counts by month/offering/page type, model terms in effect, monthly allocations (`ta_amount_minor` + snapshot summary), payout-history empty state; no student/PII data.
+  - RLS: tables stay platform-admin-only (`private.is_platform_admin()`); TA reads only via definer RPCs (no direct table grants/selects); `revenue_allocations` update/delete revoked (existing) + pgTAP proof; cross-tenant denied. Audit `revenue.month.closed` (registry delta first) and admin earnings/model mutations.
+- **Contracts/actions:** zod (allowlisted page keys, bigint-safe minor units as strings, currency, month, FX rate > 0, share_basis_points 0-10000, idempotency key, reason); `requireAdmin()` + `platform.manage_revenue` server-side; stable error map.
+- **Visit beacon:** small consent-aware client component in `/app` layout sending a `page.view` hit to `/api/visits` on private page navigation (skip `/auth`, `/admin`, error, and `UnderConstruction` routes); honors `metria_consent` analytics category (no send after denial, no persistent visitor ID); public-page visits remain platform-only if included. No ads/consent flags/config changes.
+- **Admin `/admin/revenue`** (ad-free `/admin` shell, link in admin layout): earnings entries list + append form (network from `ad_networks`, month, amount + currency, FX rate/source, statement ref, idempotency key; signed adjustment entries allowed, never edits), revenue share model view + new version (default seeded 50% row; effective_from), visit-aggregate summary, close-month action with preview (pool, weights, per-TA amounts, reconciliation check) + immutable allocation history; errors visible; audit rows.
+- **TA `/app/earnings`** (gated `revenue.share.enabled`; visits section needs `analytics.visits.enabled`): nav entry for staff/TAs only; shows own visits by month/offering/page type, current share terms (e.g. "50% of attributable net earnings"), monthly earnings/allocations in PKR with snapshot breakdown, payout history section (empty state - payouts deferred; `payouts.enabled` OFF); flag OFF -> safe 404 + hidden nav; mobile-first/accessible/i18n; one TA never sees another TA's numbers.
+- **Flags:** `analytics.visits.enabled`, `revenue.share.enabled` (existing seed flags, default OFF; verify rows, additive insert if missing); `payouts.enabled` stays OFF. Flip the first two at D15 after smoke; mirror seed flags after activation.
+- **Next 16 note:** read `node_modules/next/dist/docs/` for route handler signatures (`/api/visits`) before coding; page views stay ad-free logic untouched.
+- **Tests:** vitest (allocation test vector + half-up/remainder/zero/other edge cases, FX conversion, bps bounds, daily hash rotation, bot filter, idempotency, contracts); pgTAP new file (visit ingest RPC only/no IP/UA stored/dedupe, rollup idempotent, own-only TA summary, direct table read/write denied, cross-tenant denied, admin `platform.manage_revenue` only, close idempotent + immutable + exact sum + snapshots, flag-off fail closed); Playwright journey (admin records earnings + closes month -> two TAs with different weights see own visits + own allocated PKR; student denied; flag-off hidden).
+- **Docs/ops:** registry delta (RPCs + `revenue.month.closed` audit + any additive columns/indexes; tables/flags already registered), TRACEABILITY 10.7/10.8 (note 10.9 deferred), README phase log; D14 owner updates Terms copy to state 50% TA revenue share + payout timing/minimum before activation (DECISIONS D15/D16, launch checklist).
+- **Out:** payout accounts/requests/approval/proof/status events (10.9; `payouts.enabled` stays OFF), public TA profile attribution/reviews (T-B007/T-B010), rate-per-thousand model, post-close correction workflow (adjusting-entry process documented as manual/future), GA4/Search Console, public calculators/SEO (displaced), cron/partition automation.
+- **Day split:** D11 (1.0): migration/RPCs/`/api/visits`/beacon/`/admin/revenue`/tests. D13 half (0.5): `/app/earnings` + summary RPC + e2e + docs. Non-negotiable: immutable close, exact reconciliation test vector, own-only TA visibility.
+- **Exit:** visits counted + attributed; admin closes a month with exact test-vector reconciliation; multiple TAs each see only their own visits + allocated PKR on `/app/earnings`; all behind flags; tests green; merged + cloud migration pushed.
 
 ### W0-C - Profile page + nav/copy cleanup (Zohaib, D12 half, 0.5 VD) - 1.4, 15.2
 
@@ -237,8 +253,9 @@ Scope:
   - Reconcile `supabase migration list --linked`; backup cloud; push any pending repo migrations in order; verify schema.
   - Verify Resend sender/domain; verify Render env/health; confirm keep-alive monitor state (ADR-012) and uptime settings; confirm ads flags unchanged (still ON).
   - Create `Spring 2027` term (and any real terms/courses the owner wants) through the new admin UI in production.
+  - Update legal Terms copy to state the 50% TA revenue-share model, payout timing/minimum, and corrections/dispute policy (DECISIONS D15/D16, launch checklist) before `revenue.share.enabled` activation.
   - Hosted smoke on cloud (see D15 checklist items that are safe to pre-run).
-  - Update `USER_GUIDE_STUDENT.md` and `USER_GUIDE_TA.md` (they predate Projects, evaluator booking, and this cycle's features), README phase log, and a short release-notes/runbook note (flag flip SQL, rollback steps).
+  - Update `USER_GUIDE_STUDENT.md` and `USER_GUIDE_TA.md` (they predate Projects, evaluator booking, and this cycle's features; TA guide must explain `/app/earnings` and how visits/shares are calculated), README phase log, and a short release-notes/runbook note (flag flip SQL, rollback steps, monthly revenue close procedure: enter network earnings -> preview -> close -> verify TA dashboard).
 - **D15 joint:** release gate (section 12).
 
 ---
@@ -253,13 +270,16 @@ Scope:
 | Notifications email | `notifications.email.enabled` (new) | OFF | D15 only if Resend sender verified; otherwise stays OFF |
 | Calendar/ICS | `calendar.enabled` (existing seed row) | OFF | D15 after calendar/ICS smoke |
 | Push | `notifications.push.enabled` (existing) | OFF | Never this cycle |
-| Calculators/SEO | none (public static pages) | live on deploy | on merge |
+| Visit counting | `analytics.visits.enabled` (existing) | OFF | D15 after visits + revenue smoke |
+| TA revenue share | `revenue.share.enabled` (existing) | OFF | D15 after admin close + TA dashboard smoke AND Terms updated with 50% share/payout terms |
+| Payouts | `payouts.enabled` (existing) | OFF | Never this cycle (10.9 deferred) |
+| Calculators/SEO | none (public static pages) | not in this cycle | post-release |
 | Tier-0 (admin, terms, staff, profile) | none - must be live immediately | live on deploy | on merge |
 
 Rules:
 - Every gated page/action checks the flag server-side; when OFF: page renders safe not-found/empty state, no queries to new tables; nav entries hidden; server actions reject.
 - Activation: ops SQL updates `feature_flags.enabled = true` for the new tenant rows (document exact statements in the release note; no secrets). After activation, update `supabase/seed.sql` flags to match production (mirroring the ads-activation precedent) in a small docs/seed commit so `pnpm db:reset` stays live.
-- Existing ads flags/config must not be changed at any point.
+- Existing ads flags/config must not be changed at any point. `analytics.visits.enabled`/`revenue.share.enabled` do not alter ad rendering, click handling, or consent mechanics beyond reading the existing analytics consent category for visit beacons.
 
 ---
 
@@ -302,7 +322,8 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 - Resend sender/domain verified + valid `RESEND_API_KEY` before D9 (otherwise email flag stays OFF).
 - Render dashboard env intact; service auto-deploys `main`; check `/api/health` after merges.
 - Keep-alive/uptime monitor state verified before semester (ADR-012; blocked-target item from README).
-- After release: submit sitemap in Google Search Console (optional, owner).
+- Ad network monthly earnings statements (Adsterra/Hilltop/Monetag) available for the admin to enter actual amounts at close time; if no statement is available, keep `revenue.share.enabled` OFF (visits dashboard can still be enabled) - never estimate network earnings from visits.
+- Terms/policy copy updated to state the 50% TA revenue-share model + payout timing/minimum (D15/D16, launch checklist) before `revenue.share.enabled` goes ON.
 - Real `Spring 2027` term/courses created before classes start (via new admin Terms UI; owners).
 
 ---
@@ -320,6 +341,9 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 | Notifications hooks slow/break existing actions | Emit after success via safe helper that catches/logs; dedupe keys; regression tests for booking/marks/announcements |
 | Scope slip | Descope ladder (section 3); reserve days D12-D14; D15 buffer |
 | Ads accidentally affected | No changes to ads flags/config/CSP hosts; ads safety spec stays green; verify after release |
+| Revenue math / attribution errors (real money owed to TAs) | Worked test vector (1,000,000 paisa; 50%; 60/40 -> 300k/200k/500k) in vitest + pgTAP; half-up minor-unit rounding; remainder to platform; immutable allocations + snapshots; server-side attribution only; preview + reconciliation before close |
+| No public TA pages yet -> TA earnings pool small/zero | Attribute authenticated offering/section page visits to that offering's staff pool now (disclosed rule); public TA/main page attribution comes with later modules; dashboard shows visits even before first close |
+| Ad network statements not entered | Admin cannot close month without earnings entry; `revenue.share.enabled` stays OFF until a real close is verified; never infer earnings from visits |
 | Secret leakage | Explicit staging + `git diff --staged`; CI secret guard; no ops SQL with secrets in repo |
 | Flaky e2e under load | Isolated runs and CI; re-run before investigating; log in README watch list |
 
@@ -328,10 +352,10 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 ## 12. Day 15 release gate checklist (joint)
 
 - [ ] All selected work packages complete, merged to `main`; CI green on the final commit; feature freeze declared.
-- [ ] Local verification: clean `pnpm exec supabase db reset`; full pgTAP (`pnpm test:db`); full vitest (`pnpm test`); `pnpm typecheck`; `pnpm lint`; `pnpm build`; critical Playwright specs `--workers=1` (existing + new: admin activation, objections journey, coursework journey, calendar/ICS, calculators smoke; ads safety unchanged).
-- [ ] Cloud Supabase: `supabase migration list --linked` matches repo; backup exists; seed unchanged run; flags state verified (new features ON per section 7, ads ON, push OFF).
-- [ ] Render: latest `main` deployed; `/api/health` 200; sign-in with Google works; `/robots.txt` + `/sitemap.xml` respond correctly; `/auth/*` has zero ad markup; `/app` ads still present as before.
-- [ ] Production smoke with a test student + test TA: admin approve membership + assign role; create/view Spring 2027 term; offering staff add/remove; raise objection + TA resolve; coursework assignment + student link submit + review; notification appears in inbox; calendar shows events + ICS URL returns valid calendar; calculators load without login.
+- [ ] Local verification: clean `pnpm exec supabase db reset`; full pgTAP (`pnpm test:db`); full vitest (`pnpm test`); `pnpm typecheck`; `pnpm lint`; `pnpm build`; critical Playwright specs `--workers=1` (existing + new: admin activation, objections journey, coursework journey, calendar/ICS, revenue share journey; ads safety unchanged).
+- [ ] Cloud Supabase: `supabase migration list --linked` matches repo; backup exists; seed unchanged run; flags state verified (new features ON per section 7, ads ON, push/payouts OFF).
+- [ ] Render: latest `main` deployed; `/api/health` 200; sign-in with Google works; `/auth/*` has zero ad markup; `/app` ads still present as before; `/admin/revenue` + `/app/earnings` render ad-free per existing rules.
+- [ ] Production smoke with test student + two test TAs: admin approve membership + assign role; create/view Spring 2027 term; offering staff add/remove; raise objection + TA resolve; coursework assignment + student link submit + review; notification appears in inbox; calendar shows events + ICS URL returns valid calendar; visits recorded + admin enters a test earnings entry + closes a test month with reconciliation check; each TA sees only own visits/allocated amount on `/app/earnings`; test financial data removed/clearly marked per ops note; revenue flags activated only after Terms updated with 50% share/payout copy.
 - [ ] Guides/docs updated: README current status + phase log, USER_GUIDE_STUDENT/TA, TRACEABILITY, SYMBOL_REGISTRY deltas; release note with flag activation SQL and rollback plan.
 - [ ] Rollback path recorded: flags OFF (immediate) + `git revert` the merge commit(s); additive migrations can remain (no destructive rollback needed).
 - [ ] Handoff note posted: what shipped, how to operate (flag flips, term creation), known issues, who to call.
@@ -353,9 +377,9 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 | 8 | Jan 8 | Zohaib | W1-B Coursework pt 3 + W1-D Calendar pt 1 | ☐ | |
 | 9 | Jan 9 | Hassan | W1-C Notifications pt 2 | ☐ | |
 | 10 | Jan 10 | Zohaib | W1-D Calendar pt 2 | ☐ | |
-| 11 | Jan 11 | Hassan | W2-A Calculators pt 1 | ☐ | |
+| 11 | Jan 11 | Hassan | W2-A Revenue share pt 1 | ☐ | |
 | 12 | Jan 12 | Zohaib | W0-C Profile + nav/copy + reserve | ☐ | |
-| 13 | Jan 13 | Hassan | W2-A Calculators pt 2 + reserve (feature freeze) | ☐ | |
+| 13 | Jan 13 | Hassan | W2-A Revenue share pt 2 + reserve (feature freeze) | ☐ | |
 | 14 | Jan 14 | Zohaib | W3 Ops + docs | ☐ | |
 | 15 | Jan 15 | Joint | Release gate + flag activation | ☐ | |
 
@@ -363,7 +387,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 
 ## 14. Out of scope this cycle (do not start)
 
-- Messaging (5.x / T-A009), booking swaps/waitlist/peer chat/reminders (T-A007), teacher/TA reviews (8.1-8.2, 9.x), chatbot (12.x), PWA push/offline (T-A012 push part), visit analytics/revenue share/payouts (10.7-10.9 / T-B005-T-B006), TA eligibility/tools (8.3-8.5 / T-B009 / T-B011), public course catalog/blog/guides (11.2), WhatsApp share (11.6), admin flags/audit/moderation UI (T-B008), mutual free/busy (7.2), course_meetings schedule.
+- Messaging (5.x / T-A009), booking swaps/waitlist/peer chat/reminders (T-A007), teacher/TA reviews (8.1-8.2, 9.x), chatbot (12.x), PWA push/offline (T-A012 push part), payout accounts/requests/approval/proof/status ledger (10.9 remainder of T-B006; `payouts.enabled` stays OFF), public calculators/SEO and sitemap/robots (11.3, 11.5 / T-B004 - displaced from this cycle), TA eligibility/tools (8.3-8.5 / T-B009 / T-B011), public course catalog/blog/guides (11.2), WhatsApp share (11.6), admin flags/audit/moderation UI (T-B008), mutual free/busy (7.2), course_meetings schedule.
 - Any change to ads flags/placements/networks/kill switches; disabling ads; new ad hosts.
 - Any destructive DB change, dashboard SQL, or direct production data edits beyond documented ops/seed.
 - Full re-architecture, ORM adoption, heavy new dependencies (only `resend` is added).
@@ -378,5 +402,6 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 - Living status + ops: `README.md` (hosting, cloud Supabase, watch list, phase log)
 - Known limitations: `curr_plan_limitations.md` (L1-L15)
 - Module contracts: `docs/01-product/modules/*.md`, `docs/03-database/{schema,rls,functions}/*.sql`, task cards under `docs/08-delivery/`
-- Calculators: `docs/06-growth-and-ads/calculators-spec.md`, `docs/05-frontend/seo-master-spec.md`
+- Revenue share: `docs/04-backend/analytics-and-revenue-engine.md`, `docs/03-database/{schema,rls,functions}/monetization.sql`, `docs/08-delivery/lane-b/tasks/t-b005-visit-analytics-and-attribution.md`, `t-b006-revenue-allocation-and-payout-ledger.md`, `docs/04-backend/api-contracts.md` (`POST /api/visits`, `close_revenue_month`), `docs/10-ops/launch-checklist.md`
 - Projects guide (already shipped): `docs/01-product/guides/projects-user-guide.md`
+- Deferred (post-release): `docs/06-growth-and-ads/calculators-spec.md`, `docs/05-frontend/seo-master-spec.md`, `docs/08-delivery/lane-b/tasks/t-b004-seo-calculator-release.md`
