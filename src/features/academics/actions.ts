@@ -9,7 +9,6 @@ import {
   bulkEnrollmentInputSchema,
   courseInputSchema,
   enrollmentInputSchema,
-  offeringInputSchema,
   sectionInputSchema,
   type ActionResult,
   type BulkEnrollmentResult,
@@ -48,9 +47,9 @@ function emptyToUndefined(value: FormDataEntryValue | null): string | undefined 
 }
 
 /**
- * Resolves the caller's profile row (id + tenant). RLS gates this read:
- * only holders of academic.manage_offering (or platform admins) can see
- * tenant profiles, so a non-manager gets null here before any write.
+ * Resolves the caller's profile row (id + tenant). The self-read policy lets
+ * every signed-in member read their own profile; database RLS on Courses and
+ * child resources still enforces the owner + academic.manage_course gate.
  */
 async function callerProfile() {
   const supabase = await createClient();
@@ -81,12 +80,15 @@ export async function createCourseAction(formData: FormData): Promise<ActionResu
     title: emptyToUndefined(formData.get("title")),
     description: emptyToUndefined(formData.get("description")) ?? "",
     departmentId: emptyToUndefined(formData.get("departmentId")),
+    termId: emptyToUndefined(formData.get("termId")),
   });
   if (!parsed.success) return invalidInput();
 
   const { error } = await supabase.from("courses").insert({
     university_id: profile.university_id,
     created_by: profile.id,
+    owner_profile_id: profile.id,
+    term_id: parsed.data.termId,
     code: parsed.data.code,
     title: parsed.data.title,
     description: parsed.data.description,
@@ -94,68 +96,8 @@ export async function createCourseAction(formData: FormData): Promise<ActionResu
   });
   if (error) return { ok: false, error: mapError(error.code) };
 
-  revalidatePath("/app/offerings");
-  return { ok: true };
-}
-
-export async function createOfferingAction(formData: FormData): Promise<ActionResult> {
-  const { supabase, profile } = await callerProfile();
-  if (!profile) return { ok: false, error: "notAuthorized" };
-
-  const parsed = offeringInputSchema.safeParse({
-    courseId: emptyToUndefined(formData.get("courseId")),
-    termId: emptyToUndefined(formData.get("termId")),
-    offeringCode: emptyToUndefined(formData.get("offeringCode")),
-  });
-  if (!parsed.success) return invalidInput();
-
-  const { data: created, error } = await supabase
-    .from("course_offerings")
-    .insert({
-      university_id: profile.university_id,
-      created_by: profile.id,
-      course_id: parsed.data.courseId,
-      term_id: parsed.data.termId,
-      offering_code: parsed.data.offeringCode,
-    })
-    .select("id")
-    .single();
-  if (error || !created) return { ok: false, error: mapError(error?.code) };
-
-  // Creator staffing (T-A004): marks entry/marksheet RLS keys on
-  // is_offering_staff, so the offering's creator must hold an
-  // offering_staff row. staff_role derives from the caller's active
-  // role_assignments when those are readable; both catalog reads fail
-  // closed for regular members, hence the "member" fallback (nothing in
-  // marks RLS branches on the value — only row existence matters).
-  let staffRole = "member";
-  const { data: assignments } = await supabase
-    .from("role_assignments")
-    .select("role_id")
-    .eq("profile_id", profile.id)
-    .is("revoked_at", null);
-  const roleIds = [...new Set((assignments ?? []).map((row) => row.role_id))];
-  if (roleIds.length > 0) {
-    const { data: roles } = await supabase
-      .from("roles")
-      .select("id, name")
-      .in("id", roleIds)
-      .eq("university_id", profile.university_id);
-    const names = new Set((roles ?? []).map((role) => role.name));
-    if (names.has("teacher")) staffRole = "teacher";
-    else if (names.has("ta")) staffRole = "ta";
-  }
-  const { error: staffError } = await supabase.from("offering_staff").insert({
-    university_id: profile.university_id,
-    created_by: profile.id,
-    offering_id: created.id,
-    profile_id: profile.id,
-    staff_role: staffRole,
-  });
-  if (staffError) return { ok: false, error: mapError(staffError.code) };
-
-  revalidatePath("/app/offerings");
-  revalidatePath(`/app/offerings/${created.id}`);
+  revalidatePath("/app/courses");
+  revalidatePath("/app");
   return { ok: true };
 }
 
@@ -164,7 +106,7 @@ export async function createSectionAction(formData: FormData): Promise<ActionRes
   if (!profile) return { ok: false, error: "notAuthorized" };
 
   const parsed = sectionInputSchema.safeParse({
-    offeringId: emptyToUndefined(formData.get("offeringId")),
+    courseId: emptyToUndefined(formData.get("courseId")),
     sectionCode: emptyToUndefined(formData.get("sectionCode")),
     capacity: emptyToUndefined(formData.get("capacity")),
   });
@@ -173,13 +115,13 @@ export async function createSectionAction(formData: FormData): Promise<ActionRes
   const { error } = await supabase.from("sections").insert({
     university_id: profile.university_id,
     created_by: profile.id,
-    offering_id: parsed.data.offeringId,
+    course_id: parsed.data.courseId,
     section_code: parsed.data.sectionCode,
     capacity: parsed.data.capacity ?? null,
   });
   if (error) return { ok: false, error: mapError(error.code) };
 
-  revalidatePath(`/app/offerings/${parsed.data.offeringId}`);
+  revalidatePath(`/app/courses/${parsed.data.courseId}`);
   return { ok: true };
 }
 
@@ -188,7 +130,7 @@ export async function createAssessmentAction(formData: FormData): Promise<Action
   if (!profile) return { ok: false, error: "notAuthorized" };
 
   const parsed = assessmentInputSchema.safeParse({
-    offeringId: emptyToUndefined(formData.get("offeringId")),
+    courseId: emptyToUndefined(formData.get("courseId")),
     sectionId: emptyToUndefined(formData.get("sectionId")),
     title: emptyToUndefined(formData.get("title")),
     assessmentType: emptyToUndefined(formData.get("assessmentType")) ?? "quiz",
@@ -201,7 +143,7 @@ export async function createAssessmentAction(formData: FormData): Promise<Action
   const { error } = await supabase.from("assessments").insert({
     university_id: profile.university_id,
     created_by: profile.id,
-    offering_id: parsed.data.offeringId,
+    course_id: parsed.data.courseId,
     section_id: parsed.data.sectionId ?? null,
     title: parsed.data.title,
     assessment_type: parsed.data.assessmentType,
@@ -211,7 +153,7 @@ export async function createAssessmentAction(formData: FormData): Promise<Action
   });
   if (error) return { ok: false, error: mapError(error.code) };
 
-  revalidatePath(`/app/offerings/${parsed.data.offeringId}`);
+  revalidatePath(`/app/courses/${parsed.data.courseId}`);
   return { ok: true };
 }
 
@@ -256,10 +198,10 @@ export async function enrollStudentAction(formData: FormData): Promise<ActionRes
   if (user) {
     const { data: section } = await supabase
       .from("sections")
-      .select("offering_id")
+      .select("course_id")
       .eq("id", parsed.data.sectionId)
       .maybeSingle();
-    if (section) revalidatePath(`/app/offerings/${section.offering_id}`);
+    if (section) revalidatePath(`/app/courses/${section.course_id}`);
   }
   return { ok: true };
 }
@@ -318,7 +260,7 @@ export async function bulkEnrollStudentsAction(formData: FormData): Promise<Bulk
 
   const { data: section } = await supabase
     .from("sections")
-    .select("offering_id")
+    .select("course_id")
     .eq("id", parsed.data.sectionId)
     .maybeSingle();
   if (!section) return { ok: false, error: "invalidReference" };
@@ -420,7 +362,7 @@ export async function bulkEnrollStudentsAction(formData: FormData): Promise<Bulk
     if (error) return { ok: false, error: mapError(error.code) };
   }
 
-  revalidatePath(`/app/offerings/${section.offering_id}`);
+  revalidatePath(`/app/courses/${section.course_id}`);
   return {
     ok: true,
     enrolled: toEnroll.length,
@@ -431,17 +373,17 @@ export async function bulkEnrollStudentsAction(formData: FormData): Promise<Bulk
   };
 }
 
-/** Dismiss a pending invite that belongs to the offering's Students section. */
+/** Dismiss a pending invite that belongs to the Course's Students section. */
 export async function removeEnrollmentInviteAction(formData: FormData): Promise<void> {
   const { supabase, profile } = await callerProfile();
   if (!profile) return;
 
   const inviteId = emptyToUndefined(formData.get("inviteId"));
-  const offeringId = emptyToUndefined(formData.get("offeringId"));
-  if (!inviteId || !offeringId) return;
+  const courseId = emptyToUndefined(formData.get("courseId"));
+  if (!inviteId || !courseId) return;
 
   await supabase.from("enrollment_invites").delete().eq("id", inviteId).eq("status", "pending");
-  revalidatePath(`/app/offerings/${offeringId}`);
+  revalidatePath(`/app/courses/${courseId}`);
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -477,13 +419,13 @@ function deleteResult(message: string | null): ActionResult {
   return { ok: false, error: "deleteFailed" };
 }
 
-/** Delete an announcement (author or offering staff). */
+/** Delete an announcement (author or Course owner). */
 export async function deleteAnnouncementAction(formData: FormData): Promise<ActionResult> {
   const announcementId = formUuid(formData, "announcementId");
-  const offeringId = formUuid(formData, "offeringId");
-  if (!announcementId || !offeringId) return { ok: false, error: "invalidInput" };
+  const courseId = formUuid(formData, "courseId");
+  if (!announcementId || !courseId) return { ok: false, error: "invalidInput" };
   const result = await deleteViaRpc("delete_announcement", "p_announcement_id", announcementId);
-  revalidatePath(`/app/offerings/${offeringId}`);
+  revalidatePath(`/app/courses/${courseId}`);
   revalidatePath("/app");
   return deleteResult(result.message);
 }
@@ -495,11 +437,11 @@ export async function deleteAnnouncementAction(formData: FormData): Promise<Acti
  */
 export async function deleteAssessmentAction(formData: FormData): Promise<ActionResult> {
   const assessmentId = formUuid(formData, "assessmentId");
-  const offeringId = formUuid(formData, "offeringId");
+  const courseId = formUuid(formData, "courseId");
   const force = formData.get("force") === "true";
-  if (!assessmentId || !offeringId) return { ok: false, error: "invalidInput" };
+  if (!assessmentId || !courseId) return { ok: false, error: "invalidInput" };
   const result = await deleteViaRpc("delete_assessment", "p_assessment_id", assessmentId, force);
-  revalidatePath(`/app/offerings/${offeringId}`);
+  revalidatePath(`/app/courses/${courseId}`);
   revalidatePath(`/app/marks/${assessmentId}`);
   revalidatePath("/app/marks");
   return deleteResult(result.message);
@@ -508,10 +450,10 @@ export async function deleteAssessmentAction(formData: FormData): Promise<Action
 /** Remove one student from a section. */
 export async function deleteEnrollmentAction(formData: FormData): Promise<ActionResult> {
   const enrollmentId = formUuid(formData, "enrollmentId");
-  const offeringId = formUuid(formData, "offeringId");
-  if (!enrollmentId || !offeringId) return { ok: false, error: "invalidInput" };
+  const courseId = formUuid(formData, "courseId");
+  if (!enrollmentId || !courseId) return { ok: false, error: "invalidInput" };
   const result = await deleteViaRpc("delete_enrollment", "p_enrollment_id", enrollmentId);
-  revalidatePath(`/app/offerings/${offeringId}`);
+  revalidatePath(`/app/courses/${courseId}`);
   return deleteResult(result.message);
 }
 
@@ -522,31 +464,31 @@ export async function deleteEnrollmentAction(formData: FormData): Promise<Action
  */
 export async function deleteSectionAction(formData: FormData): Promise<ActionResult> {
   const sectionId = formUuid(formData, "sectionId");
-  const offeringId = formUuid(formData, "offeringId");
+  const courseId = formUuid(formData, "courseId");
   const force = formData.get("force") === "true";
-  if (!sectionId || !offeringId) return { ok: false, error: "invalidInput" };
+  if (!sectionId || !courseId) return { ok: false, error: "invalidInput" };
   const result = await deleteViaRpc("delete_section_cascade", "p_section_id", sectionId, force);
-  revalidatePath(`/app/offerings/${offeringId}`);
+  revalidatePath(`/app/courses/${courseId}`);
   revalidatePath("/app/bookings");
   revalidatePath("/app");
   return deleteResult(result.message);
 }
 
 /**
- * Delete a whole course offering: every section (with its cascade), the
- * offering-wide assessments/marks, periods, bookings, staff rows — audited and
- * released-mark-guarded in private.delete_course_offering.
+ * Delete a whole Course: every Section (with its cascade), project dashboards,
+ * Course-wide assessments/marks, periods and bookings — audited and
+ * released-mark-guarded in private.delete_course.
  */
-export async function deleteOfferingAction(formData: FormData): Promise<ActionResult> {
-  const offeringId = formUuid(formData, "offeringId");
+export async function deleteCourseAction(formData: FormData): Promise<ActionResult> {
+  const courseId = formUuid(formData, "courseId");
   const force = formData.get("force") === "true";
-  if (!offeringId) return { ok: false, error: "invalidInput" };
+  if (!courseId) return { ok: false, error: "invalidInput" };
   const supabase = await createClient();
-  const { error } = await rpcTransport(supabase).rpc("delete_course_offering", {
-    p_offering_id: offeringId,
+  const { error } = await rpcTransport(supabase).rpc("delete_course", {
+    p_course_id: courseId,
     p_force: force,
   });
-  revalidatePath("/app/offerings");
+  revalidatePath("/app/courses");
   revalidatePath("/app");
   return deleteResult(error?.message ?? null);
 }
@@ -557,7 +499,7 @@ export async function deleteOfferingAction(formData: FormData): Promise<ActionRe
  * permission gate, so non-managers receive an error instead of data.
  */
 export async function deleteCascadePreview(
-  kind: "section" | "assessment" | "period" | "slot",
+  kind: "section" | "assessment" | "period" | "slot" | "course",
   targetId: string,
 ): Promise<Record<string, number> | null> {
   if (!uuidPattern.test(targetId)) return null;
@@ -573,7 +515,7 @@ export async function deleteCascadePreview(
 /**
  * T-A005: TA/teacher posts a section announcement. The body is sanitized on
  * write (D8) before it reaches Postgres; the RLS insert policy independently
- * requires staff membership + academic.manage_offering, so a rogue caller
+ * requires Course ownership + academic.manage_course, so a rogue caller
  * without the UI still fails closed at the database.
  */
 export async function createAnnouncementAction(formData: FormData): Promise<ActionResult> {
@@ -602,10 +544,10 @@ export async function createAnnouncementAction(formData: FormData): Promise<Acti
 
   const { data: section } = await supabase
     .from("sections")
-    .select("offering_id")
+    .select("course_id")
     .eq("id", parsed.data.sectionId)
     .maybeSingle();
-  if (section) revalidatePath(`/app/offerings/${section.offering_id}`);
+  if (section) revalidatePath(`/app/courses/${section.course_id}`);
   revalidatePath("/app");
   return { ok: true };
 }

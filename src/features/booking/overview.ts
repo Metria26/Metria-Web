@@ -3,8 +3,9 @@ import { z } from "zod";
 /**
  * T-A006 app-side contract for private.period_booking_overview() (see the
  * evaluation_booking migration). Students receive per-slot availability counts
- * and their own booking only; offering staff also receive booked student names
- * (never emails). The payload is parsed here so contract drift fails loudly.
+ * and their own booking only; the Course owner also receives booked student
+ * names (never emails). The payload is parsed here so contract drift fails
+ * loudly.
  */
 
 /** Evaluator details are staff-only except for the caller's own booking. */
@@ -49,13 +50,13 @@ export const bookingSlotOverviewSchema = z.object({
 export const bookingPeriodSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
-  offering_id: z.string().uuid(),
+  course_id: z.string().uuid(),
   section_id: z.string().uuid(),
   starts_at: z.string(),
   ends_at: z.string(),
   cutoff_hours: z.coerce.number(),
-  offering_code: z.string(),
   course_code: z.string(),
+  course_title: z.string(),
   section_code: z.string(),
 });
 

@@ -10,28 +10,17 @@ export const courseInputSchema = z.object({
     .string()
     .trim()
     .min(3, "codeMin")
-    .max(20, "codeMax")
+    .max(30, "codeMax")
     .regex(/^[A-Za-z0-9-]+$/, "codeCharset"),
   title: z.string().trim().min(3, "titleMin").max(120, "titleMax"),
   description: z.string().trim().max(1000, "descriptionMax").optional().default(""),
   departmentId: z.string().uuid().optional(),
+  termId: z.string().uuid("termRequired"),
 });
 export type CourseInput = z.infer<typeof courseInputSchema>;
 
-export const offeringInputSchema = z.object({
-  courseId: z.string().uuid("courseRequired"),
-  termId: z.string().uuid("termRequired"),
-  offeringCode: z
-    .string()
-    .trim()
-    .min(3, "codeMin")
-    .max(30, "codeMax")
-    .regex(/^[A-Za-z0-9-]+$/, "codeCharset"),
-});
-export type OfferingInput = z.infer<typeof offeringInputSchema>;
-
 export const sectionInputSchema = z.object({
-  offeringId: z.string().uuid("offeringRequired"),
+  courseId: z.string().uuid("courseRequired"),
   sectionCode: z
     .string()
     .trim()
@@ -43,7 +32,7 @@ export const sectionInputSchema = z.object({
 export type SectionInput = z.infer<typeof sectionInputSchema>;
 
 export const assessmentInputSchema = z.object({
-  offeringId: z.string().uuid("offeringRequired"),
+  courseId: z.string().uuid("courseRequired"),
   sectionId: z.string().uuid().optional(),
   title: z.string().trim().min(2, "titleMin").max(120, "titleMax"),
   assessmentType: z.enum(["quiz", "exam", "assignment", "project", "other"]),

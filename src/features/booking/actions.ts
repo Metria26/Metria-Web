@@ -89,13 +89,13 @@ function groupBookingDetail(rawDetails: string | null | undefined): string | und
   }
 }
 
-/** Staff creates a period for an offering they staff (RLS enforces both). */
+/** Course owner creates a period for their Course (RLS enforces ownership). */
 export async function createPeriodAction(formData: FormData): Promise<ActionResult> {
   const { supabase, profile } = await callerProfile();
   if (!profile) return { ok: false, error: "notAuthorized" };
 
   const parsed = periodInputSchema.safeParse({
-    offeringId: emptyToUndefined(formData.get("offeringId")),
+    courseId: emptyToUndefined(formData.get("courseId")),
     sectionId: emptyToUndefined(formData.get("sectionId")),
     title: emptyToUndefined(formData.get("title")),
     startsAt: emptyToUndefined(formData.get("startsAt")),
@@ -119,7 +119,7 @@ export async function createPeriodAction(formData: FormData): Promise<ActionResu
     "create_period_with_evaluators",
     {
       p_university_id: profile.university_id,
-      p_offering_id: parsed.data.offeringId,
+      p_course_id: parsed.data.courseId,
       p_section_id: parsed.data.sectionId,
       p_title: parsed.data.title,
       p_starts_at: startsAt,
@@ -134,7 +134,7 @@ export async function createPeriodAction(formData: FormData): Promise<ActionResu
   return { ok: true };
 }
 
-/** Staff adds a slot to a period of an offering they staff (RLS enforces). */
+/** Course owner adds a slot to a period of their Course (RLS enforces). */
 export async function createSlotAction(formData: FormData): Promise<ActionResult> {
   const { supabase, profile } = await callerProfile();
   if (!profile) return { ok: false, error: "notAuthorized" };

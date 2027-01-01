@@ -9,7 +9,7 @@ import { restructureDaySchema } from "./restructure";
 
 export const periodInputSchema = z
   .object({
-    offeringId: z.string().uuid("offeringRequired"),
+    courseId: z.string().uuid("courseRequired"),
     sectionId: z.string().uuid("sectionRequired"),
     title: z.string().trim().min(3, "titleMin").max(120, "titleMax"),
     startsAt: z.string().min(1, "startsRequired"),

@@ -128,7 +128,7 @@ describe("isHilltopVastPathAllowed", () => {
       "/app",
       "/app/marks",
       "/app/bookings",
-      "/app/offerings/x/marksheet",
+      "/app/courses/x/marksheet",
     ]) {
       expect(isHilltopVastPathAllowed(path), path).toBe(true);
     }

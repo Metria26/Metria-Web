@@ -68,7 +68,7 @@ function isHeaderCell(value: string): boolean {
  * profiles and stores pending invites for students who have not signed in yet.
  */
 export function EnrollmentImportPanel({ sections }: { sections: SectionOption[] }) {
-  const t = useTranslations("Offerings.enrollImport");
+  const t = useTranslations("Courses.enrollImport");
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 

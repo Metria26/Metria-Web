@@ -77,8 +77,8 @@ describe("Monetag Vignette path rules", () => {
       "/privacy",
       "/app",
       "/app/calendar",
-      "/app/offerings/offering-1",
-      "/app/offerings/offering-1/edit",
+      "/app/courses/offering-1",
+      "/app/courses/offering-1/edit",
     ]) {
       expect(isMonetagVignettePathAllowed(path), path).toBe(true);
     }
@@ -93,8 +93,8 @@ describe("Monetag Vignette path rules", () => {
       "/admin/ads",
       "/app/marks",
       "/app/marks/assessment-1",
-      "/app/offerings/offering-1/marksheet",
-      "/app/offerings/offering-1/marksheet/",
+      "/app/courses/offering-1/marksheet",
+      "/app/courses/offering-1/marksheet/",
       "/app/bookings",
       "/app/bookings/new",
       "/app/bookings/period-1",
@@ -173,7 +173,7 @@ describe("Monetag Vignette loader", () => {
     "/admin/ads",
     "/app/marks",
     "/app/marks/assessment-1",
-    "/app/offerings/offering-1/marksheet",
+    "/app/courses/offering-1/marksheet",
     "/app/bookings",
     "/app/bookings/new",
   ])("does not load on excluded path %s", async (pathname) => {

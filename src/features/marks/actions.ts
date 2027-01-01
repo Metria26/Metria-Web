@@ -29,9 +29,10 @@ function emptyToUndefined(value: FormDataEntryValue | null): string | undefined 
 }
 
 /**
- * Manual mark entry (staff only — RLS marks_staff_* enforces offering staff,
- * R10). Writes go straight to `marks`; private.record_mark_history appends the
- * P6 history row in the same transaction (source defaults to 'manual').
+ * Manual mark entry (Course owner only — RLS marks_staff_* enforces Course
+ * ownership + marks.manage). Writes go straight to `marks`;
+ * private.record_mark_history appends the P6 history row in the same
+ * transaction (source defaults to 'manual').
  */
 export async function saveMarkAction(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
@@ -56,7 +57,7 @@ export async function saveMarkAction(formData: FormData): Promise<ActionResult> 
 
   const { data: assessment } = await supabase
     .from("assessments")
-    .select("id, offering_id, total, university_id, section_id")
+    .select("id, course_id, total, university_id, section_id")
     .eq("id", parsed.data.assessmentId)
     .maybeSingle();
   if (!assessment || assessment.university_id !== profile.university_id) {
@@ -66,14 +67,14 @@ export async function saveMarkAction(formData: FormData): Promise<ActionResult> 
     return { ok: false, error: "scoreTooHigh" };
   }
 
-  // A mark may only exist for a student actively enrolled in the offering —
+  // A mark may only exist for a student actively enrolled in the Course —
   // and when the assessment targets one section, only in that section.
   const { data: enrollment } = await supabase
     .from("enrollments")
-    .select("id, section_id, sections!inner(offering_id)")
+    .select("id, section_id, sections!inner(course_id)")
     .eq("profile_id", parsed.data.studentId)
     .eq("status", "active")
-    .eq("sections.offering_id", assessment.offering_id)
+    .eq("sections.course_id", assessment.course_id)
     .limit(1)
     .maybeSingle();
   if (!enrollment) return { ok: false, error: "notEnrolled" };
@@ -106,8 +107,8 @@ export async function saveMarkAction(formData: FormData): Promise<ActionResult> 
   if (error) return { ok: false, error: mapError(error.code) };
 
   revalidatePath(`/app/marks/${assessment.id}`);
-  revalidatePath(`/app/offerings/${assessment.offering_id}`);
-  revalidatePath(`/app/offerings/${assessment.offering_id}/marksheet`);
+  revalidatePath(`/app/courses/${assessment.course_id}`);
+  revalidatePath(`/app/courses/${assessment.course_id}/marksheet`);
   revalidatePath("/app/marks");
   revalidatePath("/app");
   return { ok: true };
@@ -116,8 +117,8 @@ export async function saveMarkAction(formData: FormData): Promise<ActionResult> 
 /**
  * Release (or hide) an assessment's marks for students. Student-facing reads
  * all filter `assessments.visibility = 'students'`, so without this a saved
- * mark stays invisible forever. RLS assessments_manage gates the update to
- * offering managers (staff without the permission see no offering_staff row).
+ * mark stays invisible forever. RLS assessments_manage gates the update to the
+ * Course owner.
  */
 export async function setAssessmentReleaseAction(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
@@ -136,14 +137,14 @@ export async function setAssessmentReleaseAction(formData: FormData): Promise<Ac
     .from("assessments")
     .update({ visibility: parsed.data.visibility })
     .eq("id", parsed.data.assessmentId)
-    .select("id, offering_id")
+    .select("id, course_id")
     .maybeSingle();
   if (error) return { ok: false, error: mapError(error.code) };
   if (!updated) return { ok: false, error: "notAuthorized" };
 
   revalidatePath(`/app/marks/${updated.id}`);
-  revalidatePath(`/app/offerings/${updated.offering_id}`);
-  revalidatePath(`/app/offerings/${updated.offering_id}/marksheet`);
+  revalidatePath(`/app/courses/${updated.course_id}`);
+  revalidatePath(`/app/courses/${updated.course_id}/marksheet`);
   revalidatePath("/app/marks");
   revalidatePath("/app");
   return { ok: true };

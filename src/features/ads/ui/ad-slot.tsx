@@ -10,7 +10,7 @@ import { AdSlotView } from "./ad-slot-view";
  * timestamp come from first-party cookies; the tenant comes from the cached
  * per-request profile lookup (see page-ads.ts).
  *
- * Mounted on: dashboard (dashboard-top), marksheet (offering-inline) and the
+ * Mounted on: dashboard (dashboard-top), marksheet (course-inline) and the
  * booking period page (booking-top). Never mounted on /auth/* (R3 — enforced
  * by the page-type gate as well as by not mounting there).
  */

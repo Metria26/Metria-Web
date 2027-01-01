@@ -14,7 +14,7 @@ import { cancelCutoffAt, cancelState, mapRpcError, mapWriteError, remainingSeats
  */
 
 const validPeriod = {
-  offeringId: "11111111-1111-4111-8111-111111111111",
+  courseId: "11111111-1111-4111-8111-111111111111",
   sectionId: "22222222-2222-4222-8222-222222222222",
   title: "Midterm evaluation",
   startsAt: "2030-01-07T09:00",
@@ -49,8 +49,8 @@ describe("periodInputSchema", () => {
     expect(periodInputSchema.safeParse({ ...validPeriod, cutoffHours: "6.5" }).success).toBe(false);
   });
 
-  it("requires a valid offering and section uuid", () => {
-    expect(periodInputSchema.safeParse({ ...validPeriod, offeringId: "" }).success).toBe(false);
+  it("requires a valid Course and section uuid", () => {
+    expect(periodInputSchema.safeParse({ ...validPeriod, courseId: "" }).success).toBe(false);
     expect(periodInputSchema.safeParse({ ...validPeriod, sectionId: "not-a-uuid" }).success).toBe(
       false,
     );
