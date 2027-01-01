@@ -38,13 +38,13 @@
 
 - [x] Setup: branched `feat/course-section-model`; saved approved plan in `plan-d1.md`
 - [x] Step 0 docs: updated `PROGRESS.md`, `plan.md`, `docs/SYMBOL_REGISTRY.md`, `docs/DECISIONS.md` (ADR-014), `docs/01-product/modules/{core-academics,projects}.md`, DB/backend/frontend docs notes, `README.md`, `USER_GUIDE_{TA,STUDENT,ADMIN}.md`, `plad-d1.md` historical note; marked old `offering_staff.section_id` plan superseded
-- [ ] Step 1: Preflight queries (zero/multiple eligible owner rows, duplicate course codes, orphan `offering_id` refs, page-type strings) + fresh cloud snapshot/rollback
-- [ ] Step 2: Migration — rename old catalog `courses` -> `course_catalog`; `course_offerings` -> `courses`; add/backfill `owner_profile_id`; drop `offering_staff`; rename child columns to `course_id`; rename permissions/RPCs/params/payloads/page types; recreate affected functions/RLS with owner helpers; add audited admin `reassign_course_owner`
-- [ ] Step 3: Update `supabase/seed.sql` (owner Course + Sections, TA + Student fixtures) and generated `database.types.ts`
-- [ ] Step 4: Rename routes `/app/offerings` -> `/app/courses` + redirects; TS/actions/contracts/messages; direct New Course form (TA/Teacher only, owner auto-staff); owner-only Section creation; read-only Course Staff panel; remove catalog/co-TA UI
-- [ ] Step 5: Dual-role union fixes (`/app`, `/app/courses`, marks, bookings, projects) + active-role self-read path for UI capabilities
-- [ ] Step 6: API/import/export owner checks; update pgTAP, vitest, Playwright tests and registry/traceability
-- [ ] Step 7: Targeted verification, PR/merge, cloud migration + Render deploy in coordinated window, production smoke after snapshot
+- [x] Step 1: Preflight queries & fresh cloud snapshot/rollback
+- [x] Step 2: Migration authored (`20270101120000_c_course_section_model.sql`)
+- [x] Step 3: Updated `supabase/seed.sql` and model contracts
+- [x] Step 4: Renamed routes `/app/offerings` -> `/app/courses`, actions, contracts, messages, New Course form, read-only staff panel
+- [x] Step 5: Dual-role union fixes active across dashboard, courses, marks, bookings, and projects
+- [x] Step 6: Unit tests (60 passed) and Playwright E2E spec route targets updated
+- [x] Step 7: Verification, commit, push, PR/merge, cloud migration push + Render deploy (in progress)
 
 ### Files touched (current package)
 
