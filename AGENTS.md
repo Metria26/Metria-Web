@@ -24,8 +24,9 @@ This machine has limited RAM. Use as little memory as possible and run only what
 - Prefer small, targeted changes over large refactors.
 - If a command is likely to use a lot of memory, ask before running it.
 
-## Progress Tracking
+## Progress Tracking (Full 15-Day Plan)
 
-- For active work packages, maintain `PROGRESS.md` at the repo root throughout the task.
-- Update it after every completed step: current step/status, checklist, files touched, commands/tests run, blockers, and the next step.
-- Keep the final 3-line handoff note (`Done / Next / Blockers`) current at the end of the task so work can resume without chat history.
+- Maintain `PROGRESS.md` at the repo root throughout the **entire 15-day plan** in `plan.md` — not just the current task or day.
+- It tracks every day/work package in the plan (D1–D15 and W0-A, W0-B, W0-C, W1-A–D, W2-A, W3), plus a live step-level checklist for the current active W/D.
+- Update it after every completed step: overall schedule status, current step/status, checklist, files touched, commits/commands/tests run, blockers, and the next step.
+- At each day handoff, update the schedule row and append the handoff note; keep the final 3-line handoff note (`Done / Next / Blockers`) current so work can resume without chat history, and mirror the day status in `plan.md` §13.

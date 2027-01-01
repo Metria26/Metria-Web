@@ -1,15 +1,40 @@
-# PROGRESS — W0-A Admin Membership Activation + Role Assignment
+# PROGRESS — Metria 15-Day Pre-Semester Sprint (Jan 1–15, 2027)
 
-> Plan: `plad-d1.md` · Branch: `feat/w0-a-admin-actions` · Started: 2027-01-01
-> Maintain this file throughout: update status, checklist, files touched, commands/tests run, blockers and next step after every step.
+> Tracks the **whole 15-day plan** in `plan.md`: every day/work package (D1–D15, all Ws) plus step-level detail for the current active W/D.
+> Update after every completed step and at each day handoff: schedule status, current step/status, checklist, files touched, commits/commands/tests run, blockers, next step.
+> Keep the `Done / Next / Blockers` handoff note current and mirror day status in `plan.md` §13.
 
-## Current status
+## Current focus
 
-- **Current step:** Step 1 — Registry delta (`docs/SYMBOL_REGISTRY.md`)
-- **Overall:** 0/6 implementation steps complete (setup done)
+- **Active day / package:** D1 (Fri Jan 1) — **W0-A** Admin membership activation + role assignment actions (Hassan, 1.0 VD)
+- **Detailed plan:** `plad-d1.md`
+- **Branch:** `feat/w0-a-admin-actions`
+- **Current step:** Setup complete — about to run Step 0 (sync) and Step 1 (registry delta)
 - **Blockers:** none
 
-## Step checklist
+## 15-day schedule tracker
+
+| Day | Date (2027) | Owner | Work package | Status | Handoff / notes |
+|---|---|---|---|---|---|
+| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Setup complete; Step 0/1 next |
+| 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff | Not started | |
+| 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 | Not started | |
+| 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 | Not started | |
+| 5 | Tue Jan 5 | Hassan | W1-A Objections pt 2 | Not started | |
+| 6 | Wed Jan 6 | Zohaib | W1-B Coursework pt 2 | Not started | |
+| 7 | Thu Jan 7 | Hassan | W1-C Notifications pt 1 | Not started | |
+| 8 | Fri Jan 8 | Zohaib | W1-B Coursework pt 3 + W1-D Calendar pt 1 | Not started | |
+| 9 | Sat Jan 9 | Hassan | W1-C Notifications pt 2 | Not started | |
+| 10 | Sun Jan 10 | Zohaib | W1-D Calendar pt 2 | Not started | |
+| 11 | Mon Jan 11 | Hassan | W2-A Revenue share pt 1 | Not started | |
+| 12 | Tue Jan 12 | Zohaib | W0-C Profile + nav/copy + W3 reserve | Not started | |
+| 13 | Wed Jan 13 | Hassan | W2-A Revenue share pt 2 + W3 reserve (feature freeze) | Not started | |
+| 14 | Thu Jan 14 | Zohaib | W3 Ops + docs | Not started | |
+| 15 | Fri Jan 15 | Joint | Release gate + flag activation | Not started | |
+
+## Current package detail — D1 / W0-A
+
+### Step checklist
 
 - [x] Setup: created branch `feat/w0-a-admin-actions`, saved plan `plad-d1.md`, created `PROGRESS.md`, added progress-tracking rule to root `AGENTS.md`
 - [ ] Step 0: Sync with `origin/main` and confirm pre-flight assumptions
@@ -20,21 +45,34 @@
 - [ ] Step 5: Minimal tests — pgTAP `admin-management.rls.test.sql`, vitest `contracts.test.ts`, targeted eslint + tsc (commit)
 - [ ] Step 6: Docs (`README.md`, `plan.md` tracker), PR/CI, cloud migration, merge/deploy, production smoke
 
-## Files touched
+### Files touched (current package)
 
-_None yet (setup only)._
+_Setup only so far: `plad-d1.md`, `PROGRESS.md`, `AGENTS.md`._
 
-## Commands / gates run
+### Commits (current package)
+
+- `2803aa7` chore: add W0-A D1 plan and progress tracking
+- _Next: tracker expansion commit (this edit)._
+
+### Commands / gates run (current package)
 
 - Setup: branch created from `hassan-dev` at `2e3c87d`; no tests run yet.
 
-## Blockers / open questions
+## Blockers / open questions (global)
 
-- Cloud migration push is owner-gated (backup + `supabase migration list --linked` reconciliation must be green before `db push --linked`).
-- Local pgTAP run requires starting local Supabase; if it cannot start within ~10 min, report not-run and rely on owner/CI.
+- Cloud migration push is owner-gated: backup + `supabase migration list --linked` reconciliation must be green before `db push --linked`.
+- Local pgTAP run requires starting local Supabase; if it cannot start within ~10 min, report as not run and rely on owner/CI.
 
-## Handoff note
+## Day-by-day handoff log
 
-- **Done:** D1 plan saved, branch + progress tracker set up.
-- **Next:** Step 1 registry delta, then Step 2 migration.
+### D1 — Fri Jan 1 — W0-A (Hassan) — In progress
+
+- **Done:** D1 plan saved (`plad-d1.md`); branch + full-plan progress tracker set up; AGENTS.md progress rule updated.
+- **Next:** Step 0 sync, Step 1 registry delta, then Step 2 migration.
+- **Blockers:** none.
+
+## Overall handoff note
+
+- **Done:** Setup committed; tracker now covers all 15 days/work packages plus current-package detail.
+- **Next:** Run Step 0 sync and Step 1 registry delta for W0-A.
 - **Blockers:** none yet.
