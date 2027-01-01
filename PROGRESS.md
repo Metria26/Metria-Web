@@ -9,14 +9,14 @@
 - **Active day / package:** D1 (Fri Jan 1) — **W0-A** Admin membership activation + role assignment actions (Hassan, 1.0 VD)
 - **Detailed plan:** `plad-d1.md`
 - **Branch:** `feat/w0-a-admin-actions`
-- **Current step:** Setup complete — about to run Step 0 (sync) and Step 1 (registry delta)
+- **Current step:** Steps 0–1 complete — next Step 2 (additive migration)
 - **Blockers:** none
 
 ## 15-day schedule tracker
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff / notes |
 |---|---|---|---|---|---|
-| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Setup complete; Step 0/1 next |
+| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Steps 0–1 done (synced, registry delta); Step 2 migration next |
 | 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff | Not started | |
 | 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 | Not started | |
 | 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 | Not started | |
@@ -37,8 +37,8 @@
 ### Step checklist
 
 - [x] Setup: created branch `feat/w0-a-admin-actions`, saved plan `plad-d1.md`, created `PROGRESS.md`, added progress-tracking rule to root `AGENTS.md`
-- [ ] Step 0: Sync with `origin/main` and confirm pre-flight assumptions
-- [ ] Step 1: Registry delta in `docs/SYMBOL_REGISTRY.md` (commit)
+- [x] Step 0: Sync with `origin/main` and confirm pre-flight assumptions
+- [x] Step 1: Registry delta in `docs/SYMBOL_REGISTRY.md` (commit)
 - [ ] Step 2: Additive migration `20270101000000_s_admin_membership_roles.sql` with 3 audited RPCs + wrappers/grants (commit)
 - [ ] Step 3: `contracts.ts`, `actions.ts`, `data.ts` loaders (commit)
 - [ ] Step 4: Membership and roles UI + pages + `messages/en.json` (commit)
@@ -47,16 +47,19 @@
 
 ### Files touched (current package)
 
-_Setup only so far: `plad-d1.md`, `PROGRESS.md`, `AGENTS.md`._
+- Setup: `plad-d1.md`, `PROGRESS.md`, `AGENTS.md`
+- Step 1: `docs/SYMBOL_REGISTRY.md` (event name, functions list, new 2027-01-01 registry delta section)
 
 ### Commits (current package)
 
 - `2803aa7` chore: add W0-A D1 plan and progress tracking
-- _Next: tracker expansion commit (this edit)._
+- `efebf12` docs: expand PROGRESS.md to track full 15-day plan
+- `docs(registry): add W0-A admin RPCs and membership audit event` (this edit)
 
 ### Commands / gates run (current package)
 
-- Setup: branch created from `hassan-dev` at `2e3c87d`; no tests run yet.
+- `git fetch origin` → `origin/main` at `2e3c87d`; branch 2 ahead / 0 behind; `git merge --ff-only origin/main` → already up to date (Step 0).
+- No tests run yet (docs only).
 
 ## Blockers / open questions (global)
 
@@ -67,12 +70,12 @@ _Setup only so far: `plad-d1.md`, `PROGRESS.md`, `AGENTS.md`._
 
 ### D1 — Fri Jan 1 — W0-A (Hassan) — In progress
 
-- **Done:** D1 plan saved (`plad-d1.md`); branch + full-plan progress tracker set up; AGENTS.md progress rule updated.
-- **Next:** Step 0 sync, Step 1 registry delta, then Step 2 migration.
+- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols).
+- **Next:** Step 2 — add migration `20270101000000_s_admin_membership_roles.sql` with audited RPCs + wrappers/grants.
 - **Blockers:** none.
 
 ## Overall handoff note
 
-- **Done:** Setup committed; tracker now covers all 15 days/work packages plus current-package detail.
-- **Next:** Run Step 0 sync and Step 1 registry delta for W0-A.
+- **Done:** Full 15-day tracker live; W0-A Steps 0–1 complete and committed.
+- **Next:** Step 2 migration for W0-A.
 - **Blockers:** none yet.
