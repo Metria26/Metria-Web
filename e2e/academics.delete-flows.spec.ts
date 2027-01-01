@@ -32,7 +32,7 @@ test.describe("academics delete flows", () => {
 
   /** Creates course + offering + section through the UI (mirrors journey). */
   async function createFixtures(page: import("@playwright/test").Page): Promise<void> {
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("new-offering-link").click();
     await page.getByTestId("course-code").fill(courseCode);
     await page.getByTestId("course-title").fill("DF Delete Engineering");
@@ -52,7 +52,7 @@ test.describe("academics delete flows", () => {
     await expect(page.getByTestId("offering-submit")).toBeEnabled({ timeout: 15_000 });
 
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );
@@ -105,7 +105,7 @@ test.describe("academics delete flows", () => {
     test.setTimeout(120_000);
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("offering-item").filter({ hasText: offeringCode }).click();
     await page.getByTestId("section-item").filter({ hasText: sectionCode }).click();
     await page.getByTestId("hub-students").click();
@@ -134,7 +134,7 @@ test.describe("academics delete flows", () => {
     test.setTimeout(120_000);
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("offering-item").filter({ hasText: offeringCode }).click();
     await page.getByTestId("section-item").filter({ hasText: sectionCode }).click();
     await page.getByTestId("hub-assessments").click();
@@ -153,7 +153,7 @@ test.describe("academics delete flows", () => {
     test.setTimeout(120_000);
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("offering-item").filter({ hasText: offeringCode }).click();
 
     const deleteButton = page.locator("[data-testid^='delete-section-']").first();
@@ -180,7 +180,7 @@ test.describe("academics delete flows", () => {
     test.setTimeout(120_000);
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     const listItem = page.locator("li").filter({ hasText: offeringCode });
     const deleteButton = listItem.locator("[data-testid^='delete-offering-']").first();
     await deleteButton.click();

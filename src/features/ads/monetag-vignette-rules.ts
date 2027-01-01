@@ -26,7 +26,7 @@ export function isMonetagVignettePathAllowed(pathname: string): boolean {
   if (normalized === "/auth" || normalized.startsWith("/auth/")) return false;
   if (normalized === "/admin" || normalized.startsWith("/admin/")) return false;
   if (normalized.startsWith("/app/marks")) return false;
-  if (/^\/app\/offerings\/[^/]+\/marksheet(?:\/|$)/.test(normalized)) return false;
+  if (/^\/app\/courses\/[^/]+\/marksheet(?:\/|$)/.test(normalized)) return false;
   if (normalized.startsWith("/app/bookings")) return false;
 
   return true;

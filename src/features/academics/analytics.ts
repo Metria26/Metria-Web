@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * T-A005 app-side contract for the `offering_analytics()` RPC. Every aggregate
+ * T-A005 app-side contract for the `course_analytics()` RPC. Every aggregate
  * is already k-threshold-suppressed in SQL (D10/P14); the server nulls the
  * values and sets `suppressed`. The UI must render the suppressed state, never
  * a number, when the flag is true.
@@ -37,14 +37,14 @@ export const analyticsSectionSchema = z.object({
   avg_percent: z.coerce.number().nullable(),
 });
 
-export const offeringAnalyticsSchema = z.object({
-  offering_id: z.string().uuid(),
+export const courseAnalyticsSchema = z.object({
+  course_id: z.string().uuid(),
   k: z.coerce.number(),
   assessments: z.array(analyticsAssessmentSchema),
   sections: z.array(analyticsSectionSchema),
 });
 
-export type OfferingAnalytics = z.infer<typeof offeringAnalyticsSchema>;
+export type CourseAnalytics = z.infer<typeof courseAnalyticsSchema>;
 
 type RpcEnvelope = {
   data: unknown;
@@ -55,13 +55,13 @@ type RpcTransport = {
   rpc(fn: string, args?: Record<string, unknown>): PromiseLike<RpcEnvelope>;
 };
 
-export async function loadOfferingAnalytics(
+export async function loadCourseAnalytics(
   supabase: unknown,
-  offeringId: string,
-): Promise<OfferingAnalytics> {
-  const { data, error } = await (supabase as RpcTransport).rpc("offering_analytics", {
-    p_offering_id: offeringId,
+  courseId: string,
+): Promise<CourseAnalytics> {
+  const { data, error } = await (supabase as RpcTransport).rpc("course_analytics", {
+    p_course_id: courseId,
   });
   if (error) throw new Error(error.message);
-  return offeringAnalyticsSchema.parse(data);
+  return courseAnalyticsSchema.parse(data);
 }

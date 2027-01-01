@@ -33,7 +33,7 @@ test.describe("TA academics journey", () => {
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
     // --- Catalog page: empty or existing list, then open the create page.
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await expect(page.getByRole("heading", { name: "Offerings" })).toBeVisible();
     await page.getByTestId("new-offering-link").click();
     await expect(page).toHaveURL(/\/app\/offerings\/new$/);
@@ -66,7 +66,7 @@ test.describe("TA academics journey", () => {
     // passes while it is still in flight, so poll with a fresh navigation
     // until the row is visible (revalidatePath makes it appear).
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );
@@ -121,7 +121,7 @@ test.describe("TA academics journey", () => {
     await expect(enrollmentItem).toBeVisible({ timeout: 15_000 });
 
     // --- 7. The offering shows up on the catalog page.
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
       1,
     );
@@ -131,7 +131,7 @@ test.describe("TA academics journey", () => {
     await signInE2E(page, { email: E2E_EMAIL, password: E2E_PASSWORD });
 
     // Member read: the catalog lists the TA-created + seeded offerings.
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await expect(page.getByRole("heading", { name: "Offerings" })).toBeVisible();
     await page.getByTestId("new-offering-link").click();
 

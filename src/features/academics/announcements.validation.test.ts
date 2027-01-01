@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { announcementInputSchema } from "@/features/academics/contracts";
 import { sanitizeAnnouncementHtml } from "@/features/academics/sanitize";
 import { studentDashboardSchema } from "@/features/academics/dashboard";
-import { offeringAnalyticsSchema } from "@/features/academics/analytics";
+import { courseAnalyticsSchema } from "@/features/academics/analytics";
 
 describe("sanitizeAnnouncementHtml (D8)", () => {
   it("keeps the allowlisted formatting tags", () => {
@@ -72,7 +72,7 @@ describe("studentDashboardSchema", () => {
           assessment_type: "quiz",
           course_code: "A00501",
           course_title: "A005 Course",
-          offering_id: "aaaaaaaa-0000-4000-8000-000000000012",
+          course_id: "aaaaaaaa-0000-4000-8000-000000000012",
           score: "60.00",
           total: "100.00",
           recorded_at: "2026-10-16T12:00:00Z",
@@ -92,10 +92,10 @@ describe("studentDashboardSchema", () => {
   });
 });
 
-describe("offeringAnalyticsSchema (k>=5 handling)", () => {
+describe("courseAnalyticsSchema (k>=5 handling)", () => {
   it("parses a suppressed assessment with nulled stats", () => {
-    const parsed = offeringAnalyticsSchema.parse({
-      offering_id: "aaaaaaaa-0000-4000-8000-000000000012",
+    const parsed = courseAnalyticsSchema.parse({
+      course_id: "aaaaaaaa-0000-4000-8000-000000000012",
       k: 5,
       assessments: [
         {

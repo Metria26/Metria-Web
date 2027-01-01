@@ -1,19 +1,20 @@
 # Metria — User Guide for Teaching Assistants (TAs)
 
-This guide walks you through everything a TA can do in Metria today, screen by screen. It is written for day-to-day use — no technical knowledge needed. Everything below describes the current version of the app (October 2026).
+This guide walks you through everything a TA can do in Metria today, screen by screen. It is written for day-to-day use — no technical knowledge needed. Everything below describes the Course/Section model (updated January 2027): a Course belongs to one term, one TA/Teacher owner, and one or more Sections created by that owner.
 
 ---
 
 ## 1. What you can do as a TA
 
-- Set up a course: create the course, open it as an offering for a term, add sections and assessments.
-- Enroll students into sections using their university email, or import a whole class from a CSV of roll numbers.
-- Post announcements to a section (they appear on students' dashboards).
+- Set up a **Course** for a term: create the Course directly, then add **Sections** and assessments. Creating a Course automatically makes you its single owner and staff TA. Teachers follow the same ownership flow.
+- Enroll students into your Sections using their university email, or import a whole class from a CSV of roll numbers.
+- Post announcements to a Section (they appear on students' dashboards).
 - Enter marks by hand or import them from a CSV file.
-- See class analytics for your offering (averages, distributions, per-section comparisons).
+- See class analytics for your Course (averages, distributions, per-section comparisons).
 - Create evaluation booking periods and slots, and watch who has booked.
+- View the read-only **Course Staff** panel showing you (the owner TA) and your Sections. There is no co-TA/co-teacher add or remove screen; ownership changes require a platform administrator.
 
-If a button described here does not work or you are told you do not have permission, your account has not been set up as course staff yet — ask the platform administrator to enable staff access for you.
+If a button described here does not work or you are told you do not have permission, your account may not have an active TA/Teacher role yet — ask the platform administrator to approve your membership and assign your role. Once you have the role, Courses you create are yours to manage; you cannot manage someone else's Course.
 
 ---
 
@@ -25,7 +26,7 @@ If a button described here does not work or you are told you do not have permiss
 
 If your Google account uses a different email domain, you will see an **Access not granted** page — sign in with your university account instead.
 
-If you can sign in but everything looks empty and you have no staff options, contact the platform administrator. New accounts are not automatically made course staff.
+If you can sign in but everything looks empty and you do not see **New Course**, contact the platform administrator. New accounts are not automatically given a TA/Teacher role. Once your membership is active and you hold an active TA or Teacher role, you can create a Course; you do not need any extra "course staff" assignment.
 
 ---
 
@@ -46,61 +47,58 @@ On a phone, the bottom bar shows Dashboard, Bookings, Calendar, Messages and Pro
 
 ---
 
-## 4. Setting up your course
+## 4. Setting up your Course
 
-All of this happens under **Courses**.
+All of this happens under **Courses**. Only active TA/Teacher accounts (including dual-role TA + Student accounts) see **New Course**.
 
-### Step 1 — Create the course
+### Step 1 — Create the Course
 
-1. Go to **Courses** and click **New offering** (top right).
-2. In the **Create course** box, fill in:
+1. Go to **Courses** and click **New Course** (top right).
+2. Fill in the direct Course form:
    - **Course code** — e.g. `CS301` (letters, numbers and hyphens only).
    - **Title** — e.g. `Software Engineering I`.
    - **Description** — optional.
    - **Department** — optional dropdown (if departments exist).
-3. Click **Save course**.
-
-### Step 2 — Open it as an offering for a term
-
-Still on the **New offering** page, in the **Create offering** box:
-
-1. Pick the **Course** you just created.
-2. Pick the **Term** (e.g. "Fall 2026").
-3. Type an **Offering code** — e.g. `CS301-F26`.
-4. Click **Save offering**.
+   - **Term** — e.g. "Fall 2026" or "Spring 2027".
+3. Click **Save Course**.
 
 Notes:
 
-- If your new course does not appear in the **Course** dropdown, refresh the page — the list updates on reload.
-- If the **Term** dropdown is empty, ask the platform administrator to add the term. Terms are created outside the app in the current version.
-- Creating the offering automatically makes **you** its staff — this is what unlocks student enrollment, announcements, marks and analytics for it.
+- There is no catalog picker and no separate "open for a term" step.
+- Creating the Course automatically makes **you** its single owner and staff TA. This unlocks Sections, student enrollment, announcements, marks, bookings, projects, and analytics for it.
+- If the **Term** dropdown is empty, ask the platform administrator to add the term.
+- Nobody else can add themselves as staff to your Course. A platform administrator can reassign ownership only through an audited admin action.
 
-### Step 3 — Add sections
+### Step 2 — Add Sections
 
-1. Open **Courses** and click your offering in the list.
+1. Open **Courses** and click your Course in the list.
 2. In the **Sections** area, fill in **Section code** (e.g. `A`) and **Capacity** (e.g. `40`, optional).
-3. Click **Save section**. Repeat for each class group.
+3. Click **Save Section**. Repeat for each class group.
 
-You need at least one section before you can enroll students.
+Only the Course owner can create Sections under that Course. As the owner, you are automatically staff for every Section you create. You need at least one Section before you can enroll students.
 
-### Step 4 — Add assessments
+### Step 3 — Add assessments
 
-In the **Assessments** area of the offering page:
+In the **Assessments** area of the Course page:
 
 1. **Title** — e.g. `Quiz 1`.
 2. **Type** — Quiz, Exam, Assignment, Project or Other.
 3. **Total marks** — the maximum score (e.g. `10`).
 4. **Weight (%)** — how much it counts toward the final grade (e.g. `10`).
-5. **Section** — optional; leave blank for the whole offering.
+5. **Section** — optional; leave blank for the whole Course.
 6. Click **Save assessment**.
 
 Once saved, each assessment shows an **Enter marks** button for staff.
+
+### Step 4 — Check the read-only Course Staff panel
+
+On the Course page, **Course Staff** lists the single owner TA/Teacher and the Course's Sections. It is read-only: there is no add-by-email, remove, or co-TA control.
 
 ---
 
 ## 5. Enrolling students
 
-On the offering page, in the **Students** area:
+On the Course page, in the **Students** area:
 
 1. Pick the **Section**.
 2. Type the student's university email (e.g. `student@lhr.nu.edu.pk`).
@@ -142,14 +140,14 @@ Re-importing the same list is safe — existing enrollments and pending students
 
 ## 6. Posting announcements
 
-On the offering page, in the **Announcements** area:
+On the Course page, in the **Announcements** area:
 
 1. Choose the **Section** the announcement is for.
 2. Type a **Title**.
 3. Write your **Message** — you can use **Bold**, **Italic** and **Bulleted list** from the small toolbar.
 4. Click **Post announcement**.
 
-Enrolled students of that section see it on their **Dashboard** and on the offering page.
+Enrolled students of that section see it on their **Dashboard** and on the Course page.
 
 Important: announcements cannot be edited or deleted in the app yet, so double-check the text before posting.
 
@@ -157,7 +155,7 @@ Important: announcements cannot be edited or deleted in the app yet, so double-c
 
 ## 7. Entering marks by hand
 
-1. Open **Courses → your offering**.
+1. Open **Courses → your Course**.
 2. Find the assessment and click **Enter marks**.
 3. You get the student list for that assessment. For each student:
    - Type the score in the box next to their name.
@@ -168,7 +166,7 @@ Rules to remember:
 
 - A score cannot be higher than the assessment's **Total marks**.
 - Saving again replaces the previous score — you can correct mistakes.
-- Only students enrolled in the offering appear here.
+- Only students enrolled in the Course appear here.
 
 ---
 
@@ -212,7 +210,7 @@ Notes:
 
 ## 9. Class analytics
 
-On the offering page, staff see a **Class analytics** section with:
+On the Course page, staff see a **Class analytics** section with:
 
 - Per assessment: number of responses, **Average**, **Lowest**, **Highest**, and a distribution chart (below 50, 50–74, 75+).
 - **By section**: the average score per section.
@@ -229,7 +227,7 @@ You create the periods and slots; students book themselves in.
 
 1. Go to **Bookings** and click **New period**.
 2. Fill in:
-   - **Offering** and **Section**.
+   - **Course** and **Section**.
    - **Title** — e.g. `Midterm evaluation`.
    - **Starts** and **Ends** — the overall window.
    - **Cutoff hours before slot** — how many hours before a slot starts students can no longer book or cancel (default `6`).
@@ -255,15 +253,15 @@ Cancellations close automatically **cutoff hours before** each slot starts; afte
 
 | Message | What to do |
 | --- | --- |
-| "You do not have permission to do this." | Your account is not set up as course staff. Contact the platform administrator. |
+| "You do not have permission to do this." | Your account does not have an active TA/Teacher role, or this is not your Course. Contact the platform administrator if you need the role; only the Course owner can manage its Sections and data. |
 | "No student with that email was found in your university." | Check the spelling; ask the student to sign in to Metria once, then retry. |
 | "That student is already enrolled in this section." | No action needed. |
 | "Pending (awaiting first sign-in)" | The student has not signed in yet; they are enrolled automatically on their first sign-in. |
-| "That already exists. Use a different code or value." | The course/offering/section code is already used. Choose another. |
+| "That already exists. Use a different code or value." | The Course/Section code is already used for that term. Choose another. |
 | "Some fields are invalid. Check the values and try again." | Look for empty or wrongly formatted fields. Codes allow letters, numbers and hyphens only. |
 | "The score cannot be higher than the assessment total." | Lower the score, or correct the assessment's total marks. |
 | "This import was already submitted with different data." / preview expired | Click **Start over** and preview your file again. |
-| The Course dropdown does not show a course you just created | Refresh the page. |
+| The **New Course** button is missing | Your account needs an active TA or Teacher role (and active membership) from the platform administrator. |
 | Term dropdown is empty | Ask the platform administrator to add the term. |
 | Session expired / signed out unexpectedly | Sign in again with Google. |
 
@@ -271,7 +269,7 @@ Cancellations close automatically **cutoff hours before** each slot starts; afte
 
 ## 12. Not available yet (so you don't go hunting)
 
-- Giving another TA/teacher access to your offering (only the creator is staff today — ask the administrator if you need help).
+- Giving another TA/teacher access to your Course. Each Course has exactly one owner TA/Teacher; there is no co-TA/co-teacher add or remove screen. Ask the platform administrator if ownership must be reassigned (this is audited).
 - Editing or deleting an announcement after posting.
 - Calendar, Messages and Profile pages.
 - Booking swaps, waitlists and reminders.
@@ -283,10 +281,10 @@ Cancellations close automatically **cutoff hours before** each slot starts; afte
 
 | Where | Action |
 | --- | --- |
-| Courses → New offering | **Save course**, **Save offering** |
-| Offering page → Sections | **Save section** |
-| Offering page → Assessments | **Save assessment**, **Enter marks** |
-| Offering page → Students | **Enroll student**, **Enroll students** (CSV import), **Remove** (pending invite) |
-| Offering page → Announcements | **Post announcement** |
+| Courses → New Course | **Save Course** |
+| Course page → Sections | **Save Section** |
+| Course page → Assessments | **Save assessment**, **Enter marks** |
+| Course page → Students | **Enroll student**, **Enroll students** (CSV import), **Remove** (pending invite) |
+| Course page → Announcements | **Post announcement** |
 | Marks page | **Save** (per student), **Import from CSV**, **Preview import**, **Confirm import**, **Download error rows**, **Start over** |
 | Bookings | **New period**, **Create period**, **View**, **Add slot** |

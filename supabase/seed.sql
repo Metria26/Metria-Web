@@ -49,9 +49,9 @@ CROSS JOIN (VALUES
   ('platform.manage_flags', 'Toggle feature flags'),
   ('platform.view_audit', 'View audit and history trails'),
   ('platform.manage_revenue', 'Manage revenue configuration'),
-  ('academic.manage_offering', 'Manage courses, sections and enrollment'),
-  ('academic.view_offering_analytics', 'View offering analytics'),
-  ('marks.manage', 'Enter and edit marks for assigned offerings'),
+  ('academic.manage_course', 'Manage courses, sections and enrollment'),
+  ('academic.view_course_analytics', 'View course analytics'),
+  ('marks.manage', 'Enter and edit marks for assigned courses'),
   ('marks.view_own', 'View own marks'),
   ('booking.manage_period', 'Manage evaluation booking periods and capacity'),
   ('booking.manage_own', 'Book, swap and cancel own evaluation slots'),
@@ -85,18 +85,18 @@ JOIN (VALUES
   ('student', 'messaging.participate'),
   ('student', 'review.submit'),
   ('student', 'calendar.manage_own'),
-  -- ta: offering staff with narrower ledger authority than teacher
-  ('ta', 'academic.manage_offering'),
-  ('ta', 'academic.view_offering_analytics'),
+  -- ta: Course owner with narrower ledger authority than teacher
+  ('ta', 'academic.manage_course'),
+  ('ta', 'academic.view_course_analytics'),
   ('ta', 'marks.manage'),
   ('ta', 'booking.manage_period'),
   ('ta', 'objection.manage_assigned'),
   ('ta', 'coursework.manage'),
   ('ta', 'messaging.participate'),
   ('ta', 'calendar.manage_own'),
-  -- teacher: offering staff plus review moderation for the university
-  ('teacher', 'academic.manage_offering'),
-  ('teacher', 'academic.view_offering_analytics'),
+  -- teacher: Course owner plus review moderation for the university
+  ('teacher', 'academic.manage_course'),
+  ('teacher', 'academic.view_course_analytics'),
   ('teacher', 'marks.manage'),
   ('teacher', 'booking.manage_period'),
   ('teacher', 'objection.manage_assigned'),
@@ -187,51 +187,7 @@ FROM public.universities u
 WHERE u.slug = 'fast-nuces-lahore'
   AND NOT EXISTS (SELECT 1 FROM public.terms t WHERE t.university_id = u.id AND t.name = 'Fall 2026');
 
--- Course
-INSERT INTO public.courses (university_id, department_id, code, title, description, publication_state)
-SELECT u.id, d.id, 'CS301', 'Software Engineering I',
-       'Introductory software engineering course (dev fixture).', 'published'
-FROM public.universities u
-JOIN public.departments d ON d.university_id = u.id AND d.slug = 'cs'
-WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (SELECT 1 FROM public.courses c WHERE c.university_id = u.id AND c.code = 'CS301');
-
--- Offering
-INSERT INTO public.course_offerings (university_id, course_id, term_id, offering_code)
-SELECT u.id, c.id, t.id, 'CS301-F26'
-FROM public.universities u
-JOIN public.courses c ON c.university_id = u.id AND c.code = 'CS301'
-JOIN public.terms t ON t.university_id = u.id AND t.name = 'Fall 2026'
-WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (SELECT 1 FROM public.course_offerings o WHERE o.university_id = u.id AND o.offering_code = 'CS301-F26');
-
--- Sections A + B
-INSERT INTO public.sections (university_id, offering_id, section_code, capacity)
-SELECT u.id, o.id, s.code, s.capacity
-FROM public.universities u
-JOIN public.course_offerings o ON o.university_id = u.id AND o.offering_code = 'CS301-F26'
-CROSS JOIN (VALUES ('A', 40), ('B', 40)) AS s(code, capacity)
-WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (SELECT 1 FROM public.sections se WHERE se.university_id = u.id AND se.offering_id = o.id AND se.section_code = s.code);
-
--- Grading scale (FAST-style percentage bands)
-INSERT INTO public.grading_scales (university_id, name, scale_type, definition)
-SELECT u.id, 'FAST Percentage', 'percentage',
-       '{"bands":[{"min":85,"grade":"A"},{"min":80,"grade":"A-"},{"min":75,"grade":"B+"},{"min":70,"grade":"B"},{"min":65,"grade":"C+"},{"min":60,"grade":"C"},{"min":50,"grade":"D"},{"min":0,"grade":"F"}]}'::jsonb
-FROM public.universities u
-WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (SELECT 1 FROM public.grading_scales g WHERE g.university_id = u.id AND g.name = 'FAST Percentage');
-
--- Assessments
-INSERT INTO public.assessments (university_id, offering_id, title, assessment_type, total, weight, visibility)
-SELECT u.id, o.id, a.title, a.assessment_type, a.total, a.weight, 'private'
-FROM public.universities u
-JOIN public.course_offerings o ON o.university_id = u.id AND o.offering_code = 'CS301-F26'
-CROSS JOIN (VALUES ('Quiz 1', 'quiz', 10::numeric, 10::numeric), ('Midterm', 'exam', 30::numeric, 25::numeric)) AS a(title, assessment_type, total, weight)
-WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (SELECT 1 FROM public.assessments ass WHERE ass.university_id = u.id AND ass.offering_id = o.id AND ass.title = a.title);
-
--- Synthetic TA (active membership + ta role + offering staff)
+-- Synthetic TA (active membership + ta role; becomes the Course owner)
 INSERT INTO public.profiles (university_id, auth_user_id, display_name, email, roll_no)
 SELECT u.id, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa0001', 'Dev TA', 'ta.dev@lhr.nu.edu.pk', 'TA-0001'
 FROM public.universities u
@@ -256,16 +212,42 @@ WHERE u.slug = 'fast-nuces-lahore'
     WHERE ra.university_id = u.id AND ra.profile_id = p.id AND ra.role_id = r.id AND ra.revoked_at IS NULL
   );
 
-INSERT INTO public.offering_staff (university_id, offering_id, profile_id, staff_role, created_by)
-SELECT u.id, o.id, p.id, 'ta', p.id
+-- Course (term-scoped, single owner)
+INSERT INTO public.courses (university_id, term_id, department_id, owner_profile_id, code, title, description, created_by)
+SELECT u.id, t.id, d.id, p.id, 'CS301-F26', 'Software Engineering I',
+       'Introductory software engineering course (dev fixture).', p.id
 FROM public.universities u
-JOIN public.course_offerings o ON o.university_id = u.id AND o.offering_code = 'CS301-F26'
+JOIN public.terms t ON t.university_id = u.id AND t.name = 'Fall 2026'
+JOIN public.departments d ON d.university_id = u.id AND d.slug = 'cs'
 JOIN public.profiles p ON p.university_id = u.id AND p.email = 'ta.dev@lhr.nu.edu.pk'
 WHERE u.slug = 'fast-nuces-lahore'
-  AND NOT EXISTS (
-    SELECT 1 FROM public.offering_staff os
-    WHERE os.university_id = u.id AND os.offering_id = o.id AND os.profile_id = p.id
-  );
+  AND NOT EXISTS (SELECT 1 FROM public.courses c WHERE c.university_id = u.id AND c.code = 'CS301-F26');
+
+-- Sections A + B
+INSERT INTO public.sections (university_id, course_id, section_code, capacity)
+SELECT u.id, c.id, s.code, s.capacity
+FROM public.universities u
+JOIN public.courses c ON c.university_id = u.id AND c.code = 'CS301-F26'
+CROSS JOIN (VALUES ('A', 40), ('B', 40)) AS s(code, capacity)
+WHERE u.slug = 'fast-nuces-lahore'
+  AND NOT EXISTS (SELECT 1 FROM public.sections se WHERE se.university_id = u.id AND se.course_id = c.id AND se.section_code = s.code);
+
+-- Grading scale (FAST-style percentage bands)
+INSERT INTO public.grading_scales (university_id, name, scale_type, definition)
+SELECT u.id, 'FAST Percentage', 'percentage',
+       '{"bands":[{"min":85,"grade":"A"},{"min":80,"grade":"A-"},{"min":75,"grade":"B+"},{"min":70,"grade":"B"},{"min":65,"grade":"C+"},{"min":60,"grade":"C"},{"min":50,"grade":"D"},{"min":0,"grade":"F"}]}'::jsonb
+FROM public.universities u
+WHERE u.slug = 'fast-nuces-lahore'
+  AND NOT EXISTS (SELECT 1 FROM public.grading_scales g WHERE g.university_id = u.id AND g.name = 'FAST Percentage');
+
+-- Assessments
+INSERT INTO public.assessments (university_id, course_id, title, assessment_type, total, weight, visibility)
+SELECT u.id, c.id, a.title, a.assessment_type, a.total, a.weight, 'private'
+FROM public.universities u
+JOIN public.courses c ON c.university_id = u.id AND c.code = 'CS301-F26'
+CROSS JOIN (VALUES ('Quiz 1', 'quiz', 10::numeric, 10::numeric), ('Midterm', 'exam', 30::numeric, 25::numeric)) AS a(title, assessment_type, total, weight)
+WHERE u.slug = 'fast-nuces-lahore'
+  AND NOT EXISTS (SELECT 1 FROM public.assessments ass WHERE ass.university_id = u.id AND ass.course_id = c.id AND ass.title = a.title);
 
 -- Synthetic student (active membership + student role + enrolled in section A)
 INSERT INTO public.profiles (university_id, auth_user_id, display_name, email, roll_no)
@@ -297,8 +279,8 @@ SELECT u.id, s.id, p.id, 'active', p.id
 FROM public.universities u
 JOIN public.sections s
   ON s.university_id = u.id
- AND s.section_code = 'A'
- AND s.offering_id = (SELECT o.id FROM public.course_offerings o WHERE o.university_id = u.id AND o.offering_code = 'CS301-F26')
+  AND s.section_code = 'A'
+  AND s.course_id = (SELECT c.id FROM public.courses c WHERE c.university_id = u.id AND c.code = 'CS301-F26')
 JOIN public.profiles p ON p.university_id = u.id AND p.email = 'student.dev@lhr.nu.edu.pk'
 WHERE u.slug = 'fast-nuces-lahore'
   AND NOT EXISTS (
@@ -310,14 +292,14 @@ WHERE u.slug = 'fast-nuces-lahore'
 -- with two slots on CS301-F26 section A (student.dev is enrolled there).
 -- Idempotent: guarded by period title and slot location.
 
-INSERT INTO public.evaluation_periods (university_id, offering_id, section_id, title, starts_at, ends_at, cutoff_hours, created_by)
-SELECT u.id, o.id, s.id, 'Midterm evaluation (dev fixture)',
+INSERT INTO public.evaluation_periods (university_id, course_id, section_id, title, starts_at, ends_at, cutoff_hours, created_by)
+SELECT u.id, c.id, s.id, 'Midterm evaluation (dev fixture)',
        date_trunc('day', now()) + interval '7 days 8 hours',
        date_trunc('day', now()) + interval '7 days 18 hours',
        6, p.id
 FROM public.universities u
-JOIN public.course_offerings o ON o.university_id = u.id AND o.offering_code = 'CS301-F26'
-JOIN public.sections s ON s.university_id = u.id AND s.offering_id = o.id AND s.section_code = 'A'
+JOIN public.courses c ON c.university_id = u.id AND c.code = 'CS301-F26'
+JOIN public.sections s ON s.university_id = u.id AND s.course_id = c.id AND s.section_code = 'A'
 JOIN public.profiles p ON p.university_id = u.id AND p.email = 'ta.dev@lhr.nu.edu.pk'
 WHERE u.slug = 'fast-nuces-lahore'
   AND NOT EXISTS (
@@ -357,7 +339,7 @@ CROSS JOIN (VALUES
   ('public_home', false, true),
   ('login', true, false),
   ('dashboard', false, true),
-  ('offering', false, true),
+  ('course', false, true),
   ('booking', false, true),
   ('marks', false, true)
 ) AS v(key, is_auth, enabled)
@@ -396,7 +378,7 @@ SELECT u.id, pt.id, n.id, f.id, v.slot_key, true, v.priority, v.isolation_mode
 FROM public.universities u
 CROSS JOIN (VALUES
   ('dashboard', 'banner', 'dashboard-top', 10, 'no_script_ads'),
-  ('offering', 'native', 'offering-inline', 5, 'iframe_only'),
+  ('course', 'native', 'course-inline', 5, 'iframe_only'),
   ('booking', 'banner', 'booking-top', 5, 'no_script_ads')
 ) AS v(page_type, format, slot_key, priority, isolation_mode)
 JOIN public.page_types pt ON pt.university_id = u.id AND pt.key = v.page_type

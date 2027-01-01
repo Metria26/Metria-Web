@@ -1,18 +1,20 @@
 # Metria — User Guide for Students
 
-This guide explains everything a student can do in Metria today, step by step. It is written for everyday use and assumes no technical knowledge. It describes the current version of the app (October 2026).
+This guide explains everything a student can do in Metria today, step by step. It is written for everyday use and assumes no technical knowledge. It describes the Course/Section model (updated January 2027): a Course is offered in one term, has one owner TA/Teacher, and contains one or more Sections.
 
 ---
 
 ## 1. What you can do as a student
 
 - See your **dashboard** with your latest marks, upcoming assessments, announcements and evaluation bookings.
-- Browse the courses (offerings) available in your university.
-- Open your **marksheet** for a course and see your released scores, overall percentage and grade.
+- Browse the **Courses** available in your university.
+- Open your **marksheet** for a Course and see your released scores, overall percentage and grade.
 - Book an evaluation slot and cancel it before the cutoff.
-- Read announcements posted by your teaching staff for your sections.
+- Read announcements posted by your teaching staff for your Sections.
 
-What you cannot do: enroll yourself in a course, change a mark, or create announcements. Those actions belong to your course staff.
+What you cannot do: enroll yourself in a Course, create a Course, change a mark, or create announcements. Those actions belong to the Course owner TA/Teacher (each Course has exactly one owner TA/Teacher; Teachers use the same flow as TAs).
+
+If you also hold an active TA/Teacher role (a dual role), you will see both the Courses you own and the Courses you are enrolled in as a student. Your owner tools appear alongside your student views; see the TA guide for the Course setup flow.
 
 ---
 
@@ -24,7 +26,7 @@ What you cannot do: enroll yourself in a course, change a mark, or create announ
 
 If you use a different email domain, you will see **Access not granted** — sign in with your university account instead.
 
-If you can sign in but the app looks completely empty, your account may not be activated yet or you may not be enrolled in any course. Contact your course staff or the platform administrator.
+If you can sign in but the app looks completely empty, your account may not be activated yet or you may not be enrolled in any Course. Contact your Course owner TA/Teacher or the platform administrator.
 
 ---
 
@@ -46,7 +48,7 @@ On a computer, the left sidebar shows:
 | Menu item | What it is for |
 | --- | --- |
 | **Dashboard** | Your overview: marks, bookings, announcements, upcoming assessments |
-| **Courses** | The list of course offerings at your university |
+| **Courses** | The list of Courses at your university (term-scoped, each owned by one TA/Teacher) |
 | **Bookings** | Your evaluation periods and slots |
 | **Calendar**, **Messages**, **Profile** | Not available yet — tapping them shows "Page not found" |
 
@@ -76,23 +78,23 @@ Announcements from your sections appear here with the course and section name. I
 
 Assessments released by your staff, with the type and weight (e.g. `Quiz · 10%`). Click **Open** to go to the course page.
 
-If your dashboard is completely empty, it shows a **Browse offerings** button linking to the course list.
+If your dashboard is completely empty, it shows a **Browse courses** button linking to the Course list.
 
 ---
 
 ## 6. Courses
 
-1. Go to **Courses**. You will see all offerings at your university with their course code, title, offering code and term.
-2. Click an offering to open it.
+1. Go to **Courses**. You will see the term-scoped Courses at your university with their Course code, title, term, and owner TA/Teacher.
+2. Click a Course to open it.
 
-On the course page you can see:
+Each Course has one owner TA/Teacher and one or more Sections. On the Course page you can see:
 
 - **Sections** — the class groups and their capacity.
 - **Assessments** — each assessment's type, total marks and weight.
 - **Announcements** — everything posted for the sections (only announcements for your sections are visible to you).
-- **View marksheet** — this button appears when you have released marks for the course.
+- **View marksheet** — this button appears when you have released marks for the Course.
 
-You cannot enroll yourself here. If a course is missing from your marks or bookings, ask your course staff to enroll you in the correct section.
+You cannot enroll yourself here, and you cannot create a Course. If a Course is missing from your marks or bookings, ask its owner TA/Teacher to enroll you in the correct Section.
 
 ---
 
@@ -110,7 +112,7 @@ The marksheet shows:
 
 If advertising is active on the marksheet, your marks start hidden behind a **Show marks** button. Tap it to reveal them, and **Hide marks** to hide them again. This keeps your scores out of reach of third-party ad code.
 
-If you see **"Marksheet unavailable — You are not enrolled in this offering"**, your enrollment is missing or not active; contact your course staff.
+If you see **"Marksheet unavailable — You are not enrolled in this Course"**, your enrollment is missing or not active; contact the Course owner TA/Teacher.
 
 ---
 
@@ -150,8 +152,8 @@ They may use simple formatting (bold, italic, bullet lists). Only announcements 
 When a course has a published project dashboard, you can form a group to submit your work.
 
 ### Finding the project
-1. Open your course offering. If a project is active, you will see a **Project** section or link.
-2. Click to open the **Project Dashboard** for your course.
+1. Open your Course. If a project is active, you will see a **Project** section or link.
+2. Click to open the **Project Dashboard** for your Course.
 
 ### Creating a group
 1. On the Project Dashboard, you will see the group formation rules (e.g., minimum and maximum group size).
@@ -179,9 +181,9 @@ If approval is required (Approval mode):
 | Message | What it means / what to do |
 | --- | --- |
 | **Access not granted** | You signed in with an email domain that is not allowed. Use your university Google account. |
-| Dashboard is completely empty | Your account may not be activated, or you are not enrolled in any course. Contact your course staff or the platform administrator. |
+| Dashboard is completely empty | Your account may not be activated, or you are not enrolled in any Course. Contact the Course owner TA/Teacher or the platform administrator. |
 | **"No released marks yet."** | Staff have not released any marks for you. |
-| **"Marksheet unavailable — You are not enrolled in this offering."** | Ask your course staff to enroll you in the correct section. |
+| **"Marksheet unavailable — You are not enrolled in this Course."** | Ask the Course owner TA/Teacher to enroll you in the correct Section. |
 | **"No evaluation periods yet"** | Staff have not opened a booking period for your section. |
 | **Full** | No seats left in that slot. Check other slots in the period. |
 | **"You already have a booking in this period."** | You can hold one booking per period. Cancel your current one if you want a different slot before the cutoff. |
@@ -196,7 +198,7 @@ If approval is required (Approval mode):
 - **Calendar**, **Messages** and **Profile** pages.
 - Booking waitlists, slot swaps and reminders.
 - Coursework submission, messaging, reviews and push notifications.
-- Editing your own enrollment — course staff manage enrollments.
+- Editing your own enrollment — the Course owner TA/Teacher manages enrollments.
 
 ---
 
@@ -205,7 +207,7 @@ If approval is required (Approval mode):
 | Where | What to click |
 | --- | --- |
 | Sign in | **Continue with Google** |
-| Dashboard | **Marksheet**, **Bookings**, **Open** (for an upcoming assessment), **Browse offerings** |
+| Dashboard | **Marksheet**, **Bookings**, **Open** (for an upcoming assessment), **Browse courses** |
 | Course page | **View marksheet** (when available) |
 | Marksheet | **Show marks** / **Hide marks** |
 | Bookings | **View** a period → **Book slot** → **Cancel booking** |

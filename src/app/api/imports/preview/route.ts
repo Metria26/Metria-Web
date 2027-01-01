@@ -15,6 +15,7 @@ import {
   zodFieldErrors,
 } from "@/features/marks/http";
 import { classifyRows, rowHashInput, type ClassifiedRow } from "@/features/marks/import-logic";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 
 /**
  * POST /api/imports/preview (api-contracts.md): parse + validate the client-
@@ -68,19 +69,22 @@ export async function POST(request: Request): Promise<Response> {
 
   const { data: assessment } = await supabase
     .from("assessments")
-    .select("id, offering_id, total, university_id, section_id")
+    .select("id, course_id, total, university_id, section_id")
     .eq("id", assessmentId)
     .maybeSingle();
   if (!assessment || assessment.university_id !== profile.university_id) {
     return errorResponse("not_found", correlationId);
   }
-  const { data: staffRow } = await supabase
-    .from("offering_staff")
+  const roles = await loadViewerRoleInfo(supabase, profile.id, profile.university_id);
+  const { data: ownedCourse } = await supabase
+    .from("courses")
     .select("id")
-    .eq("offering_id", assessment.offering_id)
-    .eq("profile_id", profile.id)
+    .eq("id", assessment.course_id)
+    .eq("owner_profile_id", profile.id)
     .maybeSingle();
-  if (!staffRow) return errorResponse("forbidden", correlationId);
+  if (!roles.canTeach || !ownedCourse) {
+    return errorResponse("forbidden", correlationId);
+  }
 
   // Idempotent replay: same key returns the stored preview (first wins).
   const { data: prior } = await supabase
@@ -101,7 +105,7 @@ export async function POST(request: Request): Promise<Response> {
     supabase,
     rows.map((row) => row.email),
     profile.university_id,
-    assessment.offering_id,
+    assessment.course_id,
     assessment.section_id,
     assessmentId,
   );
@@ -177,7 +181,7 @@ async function buildResolvers(
   supabase: Awaited<ReturnType<typeof requireSession>>["supabase"],
   rawInputs: string[],
   universityId: string,
-  offeringId: string,
+  courseId: string,
   sectionId: string | null,
   assessmentId: string,
 ): Promise<{
@@ -208,7 +212,7 @@ async function buildResolvers(
   }
 
   // Section-scoped assessments accept marks for that section's students only;
-  // all-section assessments keep the whole-offering resolver.
+  // all-section assessments use the whole-Course resolver.
   const { data: enrollmentRows } =
     sectionId != null
       ? await supabase
@@ -218,9 +222,9 @@ async function buildResolvers(
           .eq("section_id", sectionId)
       : await supabase
           .from("enrollments")
-          .select("profile_id, sections!inner(offering_id)")
+          .select("profile_id, sections!inner(course_id)")
           .eq("status", "active")
-          .eq("sections.offering_id", offeringId);
+          .eq("sections.course_id", courseId);
   const enrolledIds = new Set((enrollmentRows ?? []).map((row) => row.profile_id));
 
   const { data: markRows } = await supabase

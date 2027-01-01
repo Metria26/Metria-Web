@@ -24,7 +24,7 @@ import type { BookingEvaluator, BookingSlotOverview } from "@/features/booking/o
 import { formatShortDay, formatSlotTime } from "@/lib/time-format";
 
 type SelectOption = { id: string; label: string };
-type SectionOption = SelectOption & { offeringId: string };
+type SectionOption = SelectOption & { courseId: string };
 
 const fieldClass =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
@@ -234,12 +234,12 @@ export function EvaluatorEditor({ initial = EMPTY_EVALUATORS }: { initial?: Book
   );
 }
 
-/** Staff: create an evaluation period for one of their sections. */
+/** Course owner: create an evaluation period for one of their Sections. */
 export function PeriodForm({
-  offerings,
+  courses,
   sections,
 }: {
-  offerings: SelectOption[];
+  courses: SelectOption[];
   sections: SectionOption[];
 }) {
   const t = useTranslations("Booking");
@@ -247,25 +247,25 @@ export function PeriodForm({
     async (_prev, formData) => createPeriodAction(formData),
     null,
   );
-  const [offeringId, setOfferingId] = useState("");
-  const sectionOptions = sections.filter((section) => section.offeringId === offeringId);
+  const [courseId, setCourseId] = useState("");
+  const sectionOptions = sections.filter((section) => section.courseId === courseId);
 
   return (
     <form action={formAction} data-testid="period-form" className="grid max-w-md gap-3">
       <label className="grid gap-1.5">
-        <span className={labelClass}>{t("fields.offering")}</span>
+        <span className={labelClass}>{t("fields.course")}</span>
         <select
-          name="offeringId"
+          name="courseId"
           required
-          value={offeringId}
-          onChange={(event) => setOfferingId(event.target.value)}
+          value={courseId}
+          onChange={(event) => setCourseId(event.target.value)}
           className={fieldClass}
-          data-testid="period-offering"
+          data-testid="period-course"
         >
           <option value="" disabled>
             {t("selectPlaceholder")}
           </option>
-          {offerings.map((option) => (
+          {courses.map((option) => (
             <option key={option.id} value={option.id}>
               {option.label}
             </option>
@@ -277,7 +277,7 @@ export function PeriodForm({
         <select
           name="sectionId"
           required
-          disabled={offeringId.length === 0}
+          disabled={courseId.length === 0}
           defaultValue=""
           className={fieldClass}
           data-testid="period-section"

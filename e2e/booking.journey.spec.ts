@@ -52,7 +52,7 @@ test.describe("booking journey", () => {
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
     // --- Setup: course → offering (auto-staffs the TA) → section (T-A003 UI).
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("new-offering-link").click();
     await expect(page).toHaveURL(/\/app\/offerings\/new$/);
 
@@ -74,7 +74,7 @@ test.describe("booking journey", () => {
     await expect(page.getByTestId("offering-form-error")).toBeHidden();
 
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );

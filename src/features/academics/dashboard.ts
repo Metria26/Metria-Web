@@ -13,7 +13,7 @@ export const dashboardMarkSchema = z.object({
   assessment_type: z.string(),
   course_code: z.string(),
   course_title: z.string(),
-  offering_id: z.string().uuid(),
+  course_id: z.string().uuid(),
   score: z.coerce.number().nullable(),
   total: z.coerce.number(),
   recorded_at: z.string(),
@@ -25,7 +25,7 @@ export const dashboardAnnouncementSchema = z.object({
   body_html: z.string(),
   section_code: z.string(),
   course_code: z.string(),
-  offering_id: z.string().uuid(),
+  course_id: z.string().uuid(),
   created_at: z.string(),
 });
 
@@ -36,7 +36,7 @@ export const dashboardAssessmentSchema = z.object({
   total: z.coerce.number(),
   weight: z.coerce.number(),
   course_code: z.string(),
-  offering_id: z.string().uuid(),
+  course_id: z.string().uuid(),
   created_at: z.string(),
 });
 
@@ -45,7 +45,7 @@ export const dashboardSlotSchema = z.object({
   period_title: z.string(),
   slot_id: z.string().uuid(),
   course_code: z.string(),
-  offering_id: z.string().uuid(),
+  course_id: z.string().uuid(),
   starts_at: z.string(),
   ends_at: z.string(),
   location: z.string().nullable(),

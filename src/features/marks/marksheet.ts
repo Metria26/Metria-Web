@@ -1,6 +1,6 @@
 /**
  * Pure marksheet math (feature 2.3 / T-A004). Same formulas as
- * private.offering_marksheet: a graded mark contributes score/total × weight,
+ * private.course_marksheet: a graded mark contributes score/total × weight,
  * ungraded contributes 0; the grade band is the highest band whose min the
  * weighted total still reaches. pgTAP asserts RPC parity on fixtures.
  */

@@ -4,6 +4,10 @@
 > Owner lane: Shared
 > Last verified against SYMBOL_REGISTRY version: v1
 
+-- NOTE (2027-01-01 D1 extension, plan-d1.md): historical design; project_dashboards.offering_id is renamed
+-- course_id and all project staff checks become Course-owner checks (single owner TA/Teacher per Course).
+-- Project RPC parameters/payload keys offering_id -> course_id. See SYMBOL_REGISTRY.md 2027-01-01 delta.
+
 -- Source of truth: supabase/migrations/20261111000000_a_projects_groups.sql (apply first; NOT executed against the remote yet).
 -- Twelve tenant tables, all with RLS ENABLED + FORCED, touch triggers, tenant-leading indexes and
 -- (university_id, parent_id) composite foreign keys. Summary of the contract:

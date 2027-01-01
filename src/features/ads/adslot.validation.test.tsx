@@ -540,7 +540,7 @@ describe("CSP report sanitizer (R2)", () => {
   it("extracts only allowlisted fields from a legacy csp-report body", () => {
     const report = extractCspReport({
       "csp-report": {
-        "document-uri": "https://app.example.com/app/offerings/abc123?secret=1#frag",
+        "document-uri": "https://app.example.com/app/courses/abc123?secret=1#frag",
         "blocked-uri": "https://tracker.example.net/pixel.js?user=42",
         "effective-directive": "script-src",
         "violated-directive": "script-src-elem",
@@ -549,7 +549,7 @@ describe("CSP report sanitizer (R2)", () => {
       },
     });
     expect(report).toEqual({
-      documentPath: "/app/offerings/abc123",
+      documentPath: "/app/courses/abc123",
       blockedUri: "tracker.example.net",
       effectiveDirective: "script-src",
       violatedDirective: "script-src-elem",

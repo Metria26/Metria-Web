@@ -128,7 +128,7 @@ describe("mapRpcError / mapWriteError", () => {
 describe("schemas", () => {
   it("rejects dashboards with max below min", () => {
     const result = dashboardInputSchema.safeParse({
-      offeringId: "00000000-0000-0000-0000-000000000001",
+      courseId: "00000000-0000-0000-0000-000000000001",
       title: "FYP Dashboard",
       minMembers: 3,
       maxMembers: 2,

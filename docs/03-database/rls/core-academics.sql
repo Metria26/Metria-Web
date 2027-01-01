@@ -4,6 +4,10 @@
 > Owner lane: A
 > Last verified against SYMBOL_REGISTRY version: v1
 
+-- NOTE (2027-01-01 D1 extension, plan-d1.md): historical MVP policies. Live model has one owner TA/Teacher
+-- per Course (courses.owner_profile_id), owner-only Section creation, no offering_staff, and owner helpers
+-- (private.is_course_owner / is_course_staff / is_section_staff). Platform admins retain break-glass access.
+
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE OR REPLACE FUNCTION private.current_university_ids() RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY INVOKER SET search_path= AS $$ SELECT university_id FROM public.university_memberships WHERE profile_id=(SELECT auth.uid()) AND status='active' $$;
 CREATE OR REPLACE FUNCTION private.is_platform_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path= AS $$ SELECT EXISTS(SELECT 1 FROM public.platform_admins WHERE profile_id=(SELECT auth.uid()) AND revoked_at IS NULL) $$;

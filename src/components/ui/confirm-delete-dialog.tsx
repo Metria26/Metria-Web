@@ -9,7 +9,7 @@ import type { ActionResult } from "@/features/booking/contracts";
  * Destructive confirmation dialog (registry delta 2026-11-08). Replaces the
  * bare window.confirm prompts: it states exactly what will be removed
  * (authoritative counts computed server-side), and destructive roots
- * (section / offering / period) additionally require typing the item's name
+ * (section / course / period) additionally require typing the item's name
  * before the delete button unlocks. The server action receives every id via
  * hiddenFields (the dialog owns its form, so no outer form is needed).
  */

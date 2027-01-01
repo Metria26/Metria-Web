@@ -19,13 +19,13 @@
 | `/calculators/[calculator]` | public SSG/ISR | base URL index; query results noindex canonical base | SoftwareApplication + BreadcrumbList | public config | B |
 | `/tools/[tool]` | public SSG | index landing; user data local only | SoftwareApplication | public config | B |
 | `/auth/*` | auth SSR | noindex, no canonical indexing | none | hard disabled in code and DB | A |
-| `/app/*` | authenticated SSR | noindex, no public cache | none | configured private formats; no ad data in DOM; auth still required | A |
+| `/app/*` | authenticated SSR; includes `/app/courses`, `/app/courses/new`, `/app/courses/[courseId]`; old `/app/offerings*` routes redirect to `/app/courses*` | noindex, no public cache | none | configured private formats; no ad data in DOM; auth still required | A |
 | `/admin/*` | platform admin SSR | noindex | none | off by default, can only enable approved safe format | B |
 | `/api/*` | server endpoint | noindex, no page rendering | none | none | owning lane |
 
 Titles: `{Course code} {Course title} at {University} | {NEXT_PUBLIC_PRODUCT_NAME}`. Description: factual, unique, ≤160 characters. TA pages use opted-in name and approved fields. OG images generated with a self-hosted renderer (e.g. Satori + resvg) from sanitized public fields, no logos without rights. Sitemap index split by universities, courses, TAs, guides, and articles; include lastmod from publication update. Robots disallows `/app/`, `/admin/`, `/auth/`, API and parameterized state URLs. 404 for absent drafts, 410 for intentionally removed URLs; redirect table only for verified moves. Pagination has self-canonical page URLs and crawlable links.
 
-Internal links connect university → department → course → published guides; TA profile links only to opted-in offerings; calculators cross-link relevant explanatory guides. CWV: LCP <2.5s, INP <200ms, CLS <0.1 including ads on mid-range Android 4G. Reserve ad dimensions, lazy-load below fold, optimize fonts/images, collect consent-compliant RUM.
+Internal links connect university → department → course → published guides; TA profile links only to opted-in Courses (public catalog routes are post-release; the authenticated product creates term-scoped Courses directly); calculators cross-link relevant explanatory guides. CWV: LCP <2.5s, INP <200ms, CLS <0.1 including ads on mid-range Android 4G. Reserve ad dimensions, lazy-load below fold, optimize fonts/images, collect consent-compliant RUM.
 
 ## Self-check
 - [x] Header and audience are stated.

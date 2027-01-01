@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardControls } from "@/features/projects/ui/dashboard-controls";
 import { CreateGroupForm } from "@/features/projects/ui/create-group-form";
+import { isCourseOwnerStaff } from "@/features/projects/access";
 import { listEligibleStudents } from "@/features/projects/data";
 import { DashboardStatusBadge, GroupStatusBadge } from "@/features/projects/ui/status-badge";
 import { formatDateTime } from "@/lib/time-format";
@@ -32,7 +33,7 @@ export default async function ProjectDashboardPage({
   const { data: profile } = user
     ? await supabase
         .from("profiles")
-        .select("id, display_name, roll_no, email")
+        .select("id, university_id, display_name, roll_no, email")
         .eq("auth_user_id", user.id)
         .maybeSingle()
     : { data: null };
@@ -46,21 +47,13 @@ export default async function ProjectDashboardPage({
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_student_groups, allow_individual, min_members, max_members, group_id_prefix, offering_id, section_id",
+      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_student_groups, allow_individual, min_members, max_members, group_id_prefix, course_id, section_id",
     )
     .eq("id", dashboardId)
     .maybeSingle();
   if (!dashboard) notFound();
 
-  const { data: staffRow } = profile
-    ? await supabase
-        .from("offering_staff")
-        .select("id")
-        .eq("offering_id", dashboard.offering_id)
-        .eq("profile_id", profile.id)
-        .maybeSingle()
-    : { data: null };
-  const isStaff = staffRow !== null;
+  const isStaff = await isCourseOwnerStaff(supabase, profile, dashboard.course_id);
 
   const { data: groupIdRows } = await supabase
     .from("project_groups")

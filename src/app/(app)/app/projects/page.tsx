@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { DashboardStatusBadge, GroupStatusBadge } from "@/features/projects/ui/status-badge";
 import {
   PendingRequestsDropdown,
@@ -22,7 +23,7 @@ type DashboardRow = {
   status: string;
   opens_at: string | null;
   deadline_at: string | null;
-  offering_id: string;
+  course_id: string;
   section_id: string | null;
   min_members: number;
   max_members: number;
@@ -71,18 +72,48 @@ export default async function ProjectsHubPage() {
     );
   }
 
-  const { data: staffRows } = await supabase
-    .from("offering_staff")
-    .select("offering_id")
-    .eq("profile_id", profile.id);
-  const staffedOfferingIds = [...new Set((staffRows ?? []).map((row) => row.offering_id))];
-  const isStaff = staffedOfferingIds.length > 0;
+  const roles = await loadViewerRoleInfo(supabase, profile.id, profile.university_id);
+  const { data: adminRow } = await supabase
+    .from("platform_admins")
+    .select("id")
+    .eq("profile_id", profile.id)
+    .is("revoked_at", null)
+    .maybeSingle();
+  const isAdmin = !!adminRow;
+
+  let ownedCourseIds: string[] = [];
+  if (roles.canTeach || isAdmin) {
+    const { data } = await supabase.from("courses").select("id").eq("owner_profile_id", profile.id);
+    ownedCourseIds = ((data ?? []) as { id: string }[]).map((row) => row.id);
+  }
+  if (isAdmin) {
+    const { data } = await supabase.from("courses").select("id");
+    ownedCourseIds = ((data ?? []) as { id: string }[]).map((row) => row.id);
+  }
+  const ownedCourseSet = new Set(ownedCourseIds);
+
+  const { data: myEnrollments } = await supabase
+    .from("enrollments")
+    .select("section_id")
+    .eq("profile_id", profile.id)
+    .eq("status", "active");
+  let enrolledCourseIds = new Set<string>();
+  const sectionIds = (myEnrollments ?? []).map((row) => row.section_id);
+  if (sectionIds.length > 0) {
+    const { data: sections } = await supabase
+      .from("sections")
+      .select("course_id")
+      .in("id", sectionIds);
+    enrolledCourseIds = new Set(
+      ((sections ?? []) as { course_id: string }[]).map((row) => row.course_id),
+    );
+  }
 
   const [dashboardsRes, myMembersRes] = await Promise.all([
     supabase
       .from("project_dashboards")
       .select(
-        "id, title, status, opens_at, deadline_at, offering_id, section_id, min_members, max_members, group_id_prefix",
+        "id, title, status, opens_at, deadline_at, course_id, section_id, min_members, max_members, group_id_prefix",
       )
       .order("created_at", { ascending: false }),
     supabase.from("project_group_members").select("group_id").eq("profile_id", profile.id),
@@ -91,32 +122,26 @@ export default async function ProjectsHubPage() {
   const dashboards = (dashboardsRes.data ?? []) as DashboardRow[];
   const myMemberRows = (myMembersRes.data ?? []) as { group_id: string }[];
 
-  const offeringIds = [...new Set(dashboards.map((row) => row.offering_id))];
-  const sectionIds = [
+  const courseIds = [...new Set(dashboards.map((row) => row.course_id))];
+  const dashboardSectionIds = [
     ...new Set(dashboards.map((row) => row.section_id).filter((id): id is string => id !== null)),
   ];
-  const [offeringsRes, sectionsRes] = await Promise.all([
-    offeringIds.length > 0
-      ? supabase
-          .from("course_offerings")
-          .select("id, offering_code, courses(code, title)")
-          .in("id", offeringIds)
+  const [coursesRes, sectionsRes] = await Promise.all([
+    courseIds.length > 0
+      ? supabase.from("courses").select("id, code, title").in("id", courseIds)
       : Promise.resolve({ data: [] as unknown[] }),
-    sectionIds.length > 0
-      ? supabase.from("sections").select("id, section_code").in("id", sectionIds)
+    dashboardSectionIds.length > 0
+      ? supabase.from("sections").select("id, section_code").in("id", dashboardSectionIds)
       : Promise.resolve({ data: [] as unknown[] }),
   ]);
-  const offeringLabels = new Map(
+  const courseLabels = new Map(
     (
-      (offeringsRes.data ?? []) as {
+      (coursesRes.data ?? []) as {
         id: string;
-        offering_code: string;
-        courses: { code: string; title: string } | null;
+        code: string;
+        title: string;
       }[]
-    ).map((row) => [
-      row.id,
-      `${row.courses?.code ?? ""} ${row.courses?.title ?? ""} (${row.offering_code})`.trim(),
-    ]),
+    ).map((row) => [row.id, `${row.code} — ${row.title}`]),
   );
   const sectionLabels = new Map(
     ((sectionsRes.data ?? []) as { id: string; section_code: string }[]).map((row) => [
@@ -142,7 +167,6 @@ export default async function ProjectsHubPage() {
   const groups = (groupsRes.data ?? []) as GroupRow[];
   const requests = (requestsRes.data ?? []) as MemberRequestRow[];
 
-  // Students: their own group (if any) per dashboard.
   const { data: myGroupRows } =
     myMemberRows.length > 0
       ? await supabase
@@ -157,160 +181,58 @@ export default async function ProjectsHubPage() {
   const myGroups = (myGroupRows ?? []) as GroupRow[];
   const myGroupByDashboard = new Map(myGroups.map((group) => [group.dashboard_id, group]));
 
-  if (isStaff) {
-    const requestsByGroup = new Map<string, MemberRequestRow[]>();
-    for (const request of requests) {
-      const groupRequests = requestsByGroup.get(request.group_id) ?? [];
-      groupRequests.push(request);
-      requestsByGroup.set(request.group_id, groupRequests);
-    }
-    const pendingItems: PendingRequestItem[] = groups.flatMap((group) => {
-      const groupRequests = requestsByGroup.get(group.id) ?? [];
-      if (groupRequests.length === 0) return [];
-      const dashboard = dashboards.find((row) => row.id === group.dashboard_id);
-      return [
-        {
-          id: group.id,
-          primary: dashboard?.title ?? t("groups.title"),
-          secondary: [
-            t("hub.pendingGroup", { group: group.group_id }),
-            t("hub.pendingProject", { project: group.project_title || "—" }),
-            t("hub.pendingRequestCount", { count: groupRequests.length }),
-          ].join(" · "),
-          count: groupRequests.length,
-          href: `/app/projects/${group.dashboard_id}/groups/${group.id}`,
-          changes: groupRequests.map((request) => {
-            if (request.request_type !== "add") return t("requests.remove");
-            const payload = request.payload ?? {};
-            const name = typeof payload.name === "string" ? payload.name : "";
-            const regNo =
-              typeof payload.reg_no === "string"
-                ? payload.reg_no
-                : typeof payload.regNo === "string"
-                  ? payload.regNo
-                  : "";
-            return `${t("requests.add")}: ${[name, regNo].filter(Boolean).join(" ")}`.trim();
-          }),
-        },
-      ];
-    });
-    const awaitingReview = groups.filter(
-      (group) => group.status === "submitted" || group.status === "under_review",
-    );
+  const ownedDashboards = isAdmin
+    ? dashboards
+    : dashboards.filter((dashboard) => ownedCourseSet.has(dashboard.course_id));
+  const ownedDashboardIds = new Set(ownedDashboards.map((dashboard) => dashboard.id));
+  const studentDashboards = dashboards.filter(
+    (dashboard) =>
+      (dashboard.status === "published" || dashboard.status === "closed") &&
+      !ownedDashboardIds.has(dashboard.id) &&
+      (enrolledCourseIds.has(dashboard.course_id) || myGroupByDashboard.has(dashboard.id)),
+  );
+  const showStaff = roles.canTeach || isAdmin || ownedDashboards.length > 0;
+  const showStudent = roles.isStudent || studentDashboards.length > 0 || myGroups.length > 0;
 
-    return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-10">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold" data-testid="projects-title">
-              {t("hub.title")}
-            </h1>
-            <p className="text-sm text-muted-foreground">{t("hub.staffSubtitle")}</p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/app/projects/new"
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              data-testid="projects-new"
-            >
-              {t("hub.newDashboard")}
-            </Link>
-          </div>
-        </header>
-
-        <dl className="mt-6 grid gap-3 sm:grid-cols-4" data-testid="projects-stats">
-          <Stat label={t("stats.dashboards")} value={dashboards.length} />
-          <Stat
-            label={t("stats.published")}
-            value={dashboards.filter((row) => row.status === "published").length}
-          />
-          <Stat
-            label={t("stats.groups")}
-            value={groups.filter((group) => group.status !== "archived").length}
-          />
-          <Stat label={t("stats.awaitingReview")} value={awaitingReview.length} />
-        </dl>
-        <PendingRequestsDropdown
-          title={t("hub.pendingRequests", {
-            count: pendingItems.reduce((sum, item) => sum + item.count, 0),
-          })}
-          hint={t("hub.pendingRequestsHint")}
-          reviewLabel={t("hub.pendingReview")}
-          items={pendingItems}
-        />
-
-        <section className="mt-8 grid gap-3">
-          <h2 className="text-lg font-semibold">{t("hub.dashboardsHeading")}</h2>
-          {dashboards.map((dashboard) => {
-            const dashboardGroups = groups.filter((group) => group.dashboard_id === dashboard.id);
-            return (
-              <article
-                key={dashboard.id}
-                className="rounded-xl border p-4"
-                data-testid={`dashboard-card-${dashboard.id}`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/app/projects/${dashboard.id}`}
-                      className="text-base font-semibold underline-offset-4 hover:underline"
-                    >
-                      {dashboard.title}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {offeringLabels.get(dashboard.offering_id) ?? ""}
-                      {dashboard.section_id
-                        ? ` · ${t("hub.section")} ${sectionLabels.get(dashboard.section_id) ?? ""}`
-                        : ""}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("hub.groupPrefix", { prefix: dashboard.group_id_prefix || "—" })} ·{" "}
-                      {t("hub.deadline", {
-                        date: dashboard.deadline_at ? formatDateTime(dashboard.deadline_at) : "—",
-                      })}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <DashboardStatusBadge
-                      status={dashboard.status as never}
-                      label={t(`statuses.dashboard.${dashboard.status}`)}
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      {t("hub.groupCount", { count: dashboardGroups.length })}
-                    </span>
-                    <Link
-                      href={`/app/projects/${dashboard.id}/groups`}
-                      className="inline-flex h-8 items-center rounded-lg border border-input bg-background px-2.5 text-xs font-medium hover:bg-muted"
-                    >
-                      {t("hub.manage")}
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-          {dashboards.length === 0 ? (
-            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              {t("hub.emptyStaff")}
-            </p>
-          ) : null}
-        </section>
-
-        {myGroups.length > 0 ? (
-          <section className="mt-8 grid gap-3">
-            <h2 className="text-lg font-semibold">{t("hub.myGroups")}</h2>
-            {myGroups.map((group) => (
-              <StudentGroupCard key={group.id} group={group} t={t} />
-            ))}
-          </section>
-        ) : null}
-      </main>
-    );
+  const ownedGroups = groups.filter((group) => ownedDashboardIds.has(group.dashboard_id));
+  const requestsByGroup = new Map<string, MemberRequestRow[]>();
+  for (const request of requests) {
+    const groupRequests = requestsByGroup.get(request.group_id) ?? [];
+    groupRequests.push(request);
+    requestsByGroup.set(request.group_id, groupRequests);
   }
-
-  // Student view (prompt 5): dashboards visible to me + my group status.
-  const visibleDashboards = dashboards.filter(
-    (dashboard) => dashboard.status === "published" || dashboard.status === "closed",
+  const pendingItems: PendingRequestItem[] = ownedGroups.flatMap((group) => {
+    const groupRequests = requestsByGroup.get(group.id) ?? [];
+    if (groupRequests.length === 0) return [];
+    const dashboard = ownedDashboards.find((row) => row.id === group.dashboard_id);
+    return [
+      {
+        id: group.id,
+        primary: dashboard?.title ?? t("groups.title"),
+        secondary: [
+          t("hub.pendingGroup", { group: group.group_id }),
+          t("hub.pendingProject", { project: group.project_title || "—" }),
+          t("hub.pendingRequestCount", { count: groupRequests.length }),
+        ].join(" · "),
+        count: groupRequests.length,
+        href: `/app/projects/${group.dashboard_id}/groups/${group.id}`,
+        changes: groupRequests.map((request) => {
+          if (request.request_type !== "add") return t("requests.remove");
+          const payload = request.payload ?? {};
+          const name = typeof payload.name === "string" ? payload.name : "";
+          const regNo =
+            typeof payload.reg_no === "string"
+              ? payload.reg_no
+              : typeof payload.regNo === "string"
+                ? payload.regNo
+                : "";
+          return `${t("requests.add")}: ${[name, regNo].filter(Boolean).join(" ")}`.trim();
+        }),
+      },
+    ];
+  });
+  const awaitingReview = ownedGroups.filter(
+    (group) => group.status === "submitted" || group.status === "under_review",
   );
 
   return (
@@ -320,74 +242,192 @@ export default async function ProjectsHubPage() {
           <h1 className="text-2xl font-bold" data-testid="projects-title">
             {t("hub.title")}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("hub.studentSubtitle")}</p>
+          <p className="text-sm text-muted-foreground">
+            {showStaff && showStudent
+              ? `${t("hub.staffSubtitle")} · ${t("hub.studentSubtitle")}`
+              : showStaff
+                ? t("hub.staffSubtitle")
+                : t("hub.studentSubtitle")}
+          </p>
         </div>
+        {showStaff ? (
+          <div className="flex gap-2">
+            <Link
+              href="/app/projects/new"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              data-testid="projects-new"
+            >
+              {t("hub.newDashboard")}
+            </Link>
+          </div>
+        ) : null}
       </header>
 
-      <section className="mt-6 grid gap-3">
-        {visibleDashboards.map((dashboard) => {
-          const myGroup = myGroupByDashboard.get(dashboard.id);
-          const canCreate = dashboard.status === "published" && !myGroup;
-          return (
-            <article
-              key={dashboard.id}
-              className="rounded-xl border p-4"
-              data-testid={`dashboard-card-${dashboard.id}`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <Link
-                    href={`/app/projects/${dashboard.id}`}
-                    className="text-base font-semibold underline-offset-4 hover:underline"
-                  >
-                    {dashboard.title}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {offeringLabels.get(dashboard.offering_id) ?? ""}
-                    {dashboard.section_id
-                      ? ` · ${t("hub.section")} ${sectionLabels.get(dashboard.section_id) ?? ""}`
-                      : ""}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t("hub.teamSize", { min: dashboard.min_members, max: dashboard.max_members })}{" "}
-                    ·{" "}
-                    {t("hub.deadline", {
-                      date: dashboard.deadline_at ? formatDateTime(dashboard.deadline_at) : "—",
-                    })}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <DashboardStatusBadge
-                    status={dashboard.status as never}
-                    label={t(`statuses.dashboard.${dashboard.status}`)}
-                  />
-                  {myGroup ? (
-                    <>
-                      <GroupStatusBadge
-                        status={myGroup.status as never}
-                        label={t(`statuses.group.${myGroup.status}`)}
-                      />
+      {showStaff ? (
+        <>
+          <dl className="mt-6 grid gap-3 sm:grid-cols-4" data-testid="projects-stats">
+            <Stat label={t("stats.dashboards")} value={ownedDashboards.length} />
+            <Stat
+              label={t("stats.published")}
+              value={ownedDashboards.filter((row) => row.status === "published").length}
+            />
+            <Stat
+              label={t("stats.groups")}
+              value={ownedGroups.filter((group) => group.status !== "archived").length}
+            />
+            <Stat label={t("stats.awaitingReview")} value={awaitingReview.length} />
+          </dl>
+          <PendingRequestsDropdown
+            title={t("hub.pendingRequests", {
+              count: pendingItems.reduce((sum, item) => sum + item.count, 0),
+            })}
+            hint={t("hub.pendingRequestsHint")}
+            reviewLabel={t("hub.pendingReview")}
+            items={pendingItems}
+          />
+
+          <section className="mt-8 grid gap-3">
+            <h2 className="text-lg font-semibold">{t("hub.dashboardsHeading")}</h2>
+            {ownedDashboards.map((dashboard) => {
+              const dashboardGroups = ownedGroups.filter(
+                (group) => group.dashboard_id === dashboard.id,
+              );
+              return (
+                <article
+                  key={dashboard.id}
+                  className="rounded-xl border p-4"
+                  data-testid={`dashboard-card-${dashboard.id}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <Link
-                        href={`/app/projects/${dashboard.id}/my-group`}
-                        className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                        href={`/app/projects/${dashboard.id}`}
+                        className="text-base font-semibold underline-offset-4 hover:underline"
                       >
-                        {t("hub.myGroup")}
+                        {dashboard.title}
                       </Link>
-                    </>
-                  ) : canCreate ? (
-                    <span className="text-xs text-muted-foreground">{t("hub.canCreate")}</span>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-        {visibleDashboards.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("hub.emptyStudent")}
-          </p>
-        ) : null}
-      </section>
+                      <p className="text-xs text-muted-foreground">
+                        {courseLabels.get(dashboard.course_id) ?? ""}
+                        {dashboard.section_id
+                          ? ` · ${t("hub.section")} ${sectionLabels.get(dashboard.section_id) ?? ""}`
+                          : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t("hub.groupPrefix", { prefix: dashboard.group_id_prefix || "—" })} ·{" "}
+                        {t("hub.deadline", {
+                          date: dashboard.deadline_at ? formatDateTime(dashboard.deadline_at) : "—",
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <DashboardStatusBadge
+                        status={dashboard.status as never}
+                        label={t(`statuses.dashboard.${dashboard.status}`)}
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        {t("hub.groupCount", { count: dashboardGroups.length })}
+                      </span>
+                      <Link
+                        href={`/app/projects/${dashboard.id}/groups`}
+                        className="inline-flex h-8 items-center rounded-lg border border-input bg-background px-2.5 text-xs font-medium hover:bg-muted"
+                      >
+                        {t("hub.manage")}
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {ownedDashboards.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                {t("hub.emptyStaff")}
+              </p>
+            ) : null}
+          </section>
+        </>
+      ) : null}
+
+      {showStudent ? (
+        <>
+          <section className="mt-8 grid gap-3">
+            <h2 className="text-lg font-semibold">{t("hub.studentSubtitle")}</h2>
+            {studentDashboards.map((dashboard) => {
+              const myGroup = myGroupByDashboard.get(dashboard.id);
+              const canCreate = dashboard.status === "published" && !myGroup;
+              return (
+                <article
+                  key={dashboard.id}
+                  className="rounded-xl border p-4"
+                  data-testid={`dashboard-card-${dashboard.id}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/app/projects/${dashboard.id}`}
+                        className="text-base font-semibold underline-offset-4 hover:underline"
+                      >
+                        {dashboard.title}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {courseLabels.get(dashboard.course_id) ?? ""}
+                        {dashboard.section_id
+                          ? ` · ${t("hub.section")} ${sectionLabels.get(dashboard.section_id) ?? ""}`
+                          : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t("hub.teamSize", {
+                          min: dashboard.min_members,
+                          max: dashboard.max_members,
+                        })}{" "}
+                        ·{" "}
+                        {t("hub.deadline", {
+                          date: dashboard.deadline_at ? formatDateTime(dashboard.deadline_at) : "—",
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <DashboardStatusBadge
+                        status={dashboard.status as never}
+                        label={t(`statuses.dashboard.${dashboard.status}`)}
+                      />
+                      {myGroup ? (
+                        <>
+                          <GroupStatusBadge
+                            status={myGroup.status as never}
+                            label={t(`statuses.group.${myGroup.status}`)}
+                          />
+                          <Link
+                            href={`/app/projects/${dashboard.id}/my-group`}
+                            className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                          >
+                            {t("hub.myGroup")}
+                          </Link>
+                        </>
+                      ) : canCreate ? (
+                        <span className="text-xs text-muted-foreground">{t("hub.canCreate")}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {studentDashboards.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                {t("hub.emptyStudent")}
+              </p>
+            ) : null}
+          </section>
+
+          {myGroups.length > 0 ? (
+            <section className="mt-8 grid gap-3">
+              <h2 className="text-lg font-semibold">{t("hub.myGroups")}</h2>
+              {myGroups.map((group) => (
+                <StudentGroupCard key={group.id} group={group} t={t} />
+              ))}
+            </section>
+          ) : null}
+        </>
+      ) : null}
     </main>
   );
 }

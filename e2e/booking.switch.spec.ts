@@ -59,7 +59,7 @@ test.describe("booking switch slot", () => {
     test.setTimeout(180_000);
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("new-offering-link").click();
     await page.getByTestId("course-code").fill(courseCode);
     await page.getByTestId("course-title").fill("BS Switch Engineering");
@@ -79,7 +79,7 @@ test.describe("booking switch slot", () => {
     await expect(page.getByTestId("offering-submit")).toBeEnabled({ timeout: 15_000 });
 
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentDashboard } from "@/features/academics/dashboard";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { sanitizeAnnouncementHtml } from "@/features/academics/sanitize";
 import { AdSlot } from "@/features/ads/ui/ad-slot";
 
@@ -24,17 +25,19 @@ const slotDateFormat = new Intl.DateTimeFormat("en-PK", {
   timeStyle: "short",
 });
 
-type CourseOfferingRow = {
+type CourseRow = {
   id: string;
-  offering_code: string;
-  courses: { code: string; title: string } | null;
+  code: string;
+  title: string;
+  owner_profile_id: string;
 };
 
-type AnnouncedSectionRow = { id: string; offering_id: string; section_code: string };
+type AnnouncedSectionRow = { id: string; course_id: string; section_code: string };
 
 export default async function DashboardPage() {
   await connection();
   const t = await getTranslations("Dashboard");
+  const tCourses = await getTranslations("Courses");
   const supabase = await createClient();
 
   const {
@@ -42,7 +45,11 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
 
   const { data: userProfile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
   const { data: adminRow } = userProfile
@@ -55,68 +62,73 @@ export default async function DashboardPage() {
     : { data: null };
 
   const isAdmin = !!adminRow;
+  const roles = userProfile
+    ? await loadViewerRoleInfo(supabase, userProfile.id, userProfile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
 
-  let offeringQuery = supabase
-    .from("course_offerings")
-    .select("id, offering_code, courses ( code, title )")
-    .order("created_at", { ascending: false });
-
-  if (!isAdmin && userProfile) {
-    const { data: staffRows } = await supabase
-      .from("offering_staff")
-      .select("offering_id")
-      .eq("profile_id", userProfile.id);
-    const staffOfferingIds = (staffRows ?? []).map((r) => r.offering_id);
-
-    if (staffOfferingIds.length > 0) {
-      offeringQuery = offeringQuery.in("id", staffOfferingIds);
-    } else {
-      const { data: myEnrollments } = await supabase
-        .from("enrollments")
-        .select("section_id")
-        .eq("profile_id", userProfile.id);
-      const sectionIds = (myEnrollments ?? []).map((e) => e.section_id);
-
-      let enrolledOfferingIds: string[] = [];
-      if (sectionIds.length > 0) {
-        const { data: secs } = await supabase
-          .from("sections")
-          .select("offering_id")
-          .in("id", sectionIds);
-        enrolledOfferingIds = (secs ?? []).map((s) => s.offering_id);
-      }
-
-      if (enrolledOfferingIds.length > 0) {
-        offeringQuery = offeringQuery.in("id", enrolledOfferingIds);
-      } else {
-        offeringQuery = offeringQuery.eq("id", "00000000-0000-0000-0000-000000000000");
-      }
+  let enrolledCourseIds = new Set<string>();
+  if (userProfile) {
+    const { data: myEnrollments } = await supabase
+      .from("enrollments")
+      .select("section_id")
+      .eq("profile_id", userProfile.id)
+      .eq("status", "active");
+    const sectionIds = (myEnrollments ?? []).map((row) => row.section_id);
+    if (sectionIds.length > 0) {
+      const { data: secs } = await supabase
+        .from("sections")
+        .select("course_id")
+        .in("id", sectionIds);
+      enrolledCourseIds = new Set(
+        ((secs ?? []) as { course_id: string }[]).map((section) => section.course_id),
+      );
     }
   }
 
-  // Load dashboard data and user offerings concurrently
-  const [dashboard, offeringsRes] = await Promise.all([
+  // Load dashboard data and all tenant Courses concurrently; the visible list
+  // is the additive union of owned + enrolled Courses (dual-role safe).
+  const [dashboard, coursesRes] = await Promise.all([
     loadStudentDashboard(supabase),
-    offeringQuery,
+    supabase
+      .from("courses")
+      .select("id, code, title, owner_profile_id")
+      .order("created_at", { ascending: false }),
   ]);
 
-  const offerings = (offeringsRes.data ?? []) as unknown as CourseOfferingRow[];
+  const allCourses = (coursesRes.data ?? []) as CourseRow[];
+  const ownedCourseIds = new Set(
+    userProfile && roles.canTeach
+      ? allCourses
+          .filter((course) => course.owner_profile_id === userProfile.id)
+          .map((course) => course.id)
+      : [],
+  );
+  const visibleCourses = isAdmin
+    ? allCourses
+    : allCourses.filter(
+        (course) => ownedCourseIds.has(course.id) || enrolledCourseIds.has(course.id),
+      );
+  const courses = visibleCourses.map((course) => ({
+    ...course,
+    isOwner: ownedCourseIds.has(course.id),
+    isEnrolled: enrolledCourseIds.has(course.id),
+  }));
 
   // The dashboard RPC returns section codes, not ids; resolve them in one query
-  // so "Open announcement" can deep-link to the section view of the course.
-  const announcedOfferingIds = [
-    ...new Set(dashboard.announcements.map((announcement) => announcement.offering_id)),
+  // so "Open announcement" can deep-link to the section view of the Course.
+  const announcedCourseIds = [
+    ...new Set(dashboard.announcements.map((announcement) => announcement.course_id)),
   ];
   const announcedSectionsRes =
-    announcedOfferingIds.length > 0
+    announcedCourseIds.length > 0
       ? await supabase
           .from("sections")
-          .select("id, offering_id, section_code")
-          .in("offering_id", announcedOfferingIds)
+          .select("id, course_id, section_code")
+          .in("course_id", announcedCourseIds)
       : { data: [] as AnnouncedSectionRow[] };
-  const sectionIdByOfferingCode = new Map(
+  const sectionIdByCourseCode = new Map(
     ((announcedSectionsRes.data ?? []) as AnnouncedSectionRow[]).map((section) => [
-      `${section.offering_id}:${section.section_code}`,
+      `${section.course_id}:${section.section_code}`,
       section.id,
     ]),
   );
@@ -158,12 +170,21 @@ export default async function DashboardPage() {
     dashboard.announcements.length === 0 &&
     dashboard.upcoming_assessments.length === 0 &&
     dashboard.evaluation_slots.length === 0 &&
-    offerings.length === 0;
+    courses.length === 0;
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+        {roles.canTeach ? (
+          <Link
+            href="/app/courses/new"
+            className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
+            data-testid="dashboard-new-course-link"
+          >
+            + {tCourses("newCourse")}
+          </Link>
+        ) : null}
       </div>
 
       <AdSlot pageType="dashboard" slotKey="dashboard-top" withSponsor />
@@ -172,7 +193,7 @@ export default async function DashboardPage() {
         <EmptyState
           title={t("emptyTitle")}
           description={t("body")}
-          action={{ href: "/app/offerings", label: t("browseOfferings") }}
+          action={{ href: "/app/courses", label: t("browseCourses") }}
         />
       ) : null}
 
@@ -202,12 +223,12 @@ export default async function DashboardPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {dashboard.announcements.map((announcement) => {
-              const sectionId = sectionIdByOfferingCode.get(
-                `${announcement.offering_id}:${announcement.section_code}`,
+              const sectionId = sectionIdByCourseCode.get(
+                `${announcement.course_id}:${announcement.section_code}`,
               );
               const href = sectionId
-                ? `/app/offerings/${announcement.offering_id}?sectionId=${sectionId}&tab=announcements#announcement-${announcement.id}`
-                : `/app/offerings/${announcement.offering_id}`;
+                ? `/app/courses/${announcement.course_id}?sectionId=${sectionId}&tab=announcements#announcement-${announcement.id}`
+                : `/app/courses/${announcement.course_id}`;
               return (
                 <div
                   key={announcement.id}
@@ -246,44 +267,43 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      {/* 2. SECOND: COURSES (Offering / Enrolled) */}
+      {/* 2. SECOND: COURSES (Owned + Enrolled union) */}
       <section className="grid gap-4" aria-labelledby="courses-heading">
         <div className="flex items-center justify-between">
           <h2
             id="courses-heading"
             className="text-xl font-semibold tracking-tight flex items-center gap-2"
           >
-            <span>📚</span> Your Courses & Offerings
+            <span>📚</span> Your Courses
           </h2>
-          <Link href="/app/offerings" className="text-xs font-medium text-primary hover:underline">
+          <Link href="/app/courses" className="text-xs font-medium text-primary hover:underline">
             View All Courses →
           </Link>
         </div>
 
-        {offerings.length === 0 ? (
+        {courses.length === 0 ? (
           <div className="rounded-xl border border-dashed bg-card/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">No courses or offerings found.</p>
+            <p className="text-sm text-muted-foreground">No courses found.</p>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {offerings.map((offering) => (
+            {courses.map((course) => (
               <Link
-                key={offering.id}
-                href={`/app/offerings/${offering.id}`}
+                key={course.id}
+                href={`/app/courses/${course.id}`}
                 className="group flex flex-col justify-between rounded-xl border bg-card p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
+                data-testid="dashboard-course-item"
               >
                 <div>
                   <span className="text-xs font-semibold text-muted-foreground">
-                    {offering.offering_code}
+                    {course.isOwner ? "Owner TA" : "Enrolled"}
                   </span>
                   <h3 className="font-semibold text-base mt-1 group-hover:text-primary transition-colors">
-                    {offering.courses
-                      ? `${offering.courses.code} — ${offering.courses.title}`
-                      : offering.offering_code}
+                    {course.code} — {course.title}
                   </h3>
                 </div>
                 <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs font-medium text-primary">
-                  <span>Manage Course</span>
+                  <span>{course.isOwner ? "Manage Course" : "Open Course"}</span>
                   <span>→</span>
                 </div>
               </Link>
@@ -330,10 +350,10 @@ export default async function DashboardPage() {
                     </span>
                   </div>
                   <Link
-                    href={`/app/offerings/${assessment.offering_id}`}
+                    href={`/app/courses/${assessment.course_id}`}
                     className="inline-flex h-8 items-center rounded-lg border border-input bg-background px-3 text-xs font-medium transition-colors hover:bg-accent"
                   >
-                    {t("viewOffering")}
+                    {t("viewCourse")}
                   </Link>
                 </div>
               ))}
@@ -411,7 +431,7 @@ export default async function DashboardPage() {
           <div className="grid gap-3 sm:grid-cols-2" data-testid="dashboard-marks">
             {dashboard.latest_marks.map((mark, index) => (
               <div
-                key={`${mark.offering_id}-${mark.assessment_title}-${index}`}
+                key={`${mark.course_id}-${mark.assessment_title}-${index}`}
                 className="flex items-center justify-between rounded-xl border bg-card p-4 shadow-sm"
                 data-testid="dashboard-mark"
               >
@@ -429,7 +449,7 @@ export default async function DashboardPage() {
                     {mark.score != null ? `${mark.score} / ${mark.total}` : t("pending")}
                   </span>
                   <Link
-                    href={`/app/offerings/${mark.offering_id}/marksheet`}
+                    href={`/app/courses/${mark.course_id}/marksheet`}
                     className="text-xs font-medium text-primary hover:underline"
                   >
                     {t("viewMarksheet")} →

@@ -2,9 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import type { OfferingAnalytics } from "@/features/academics/analytics";
+import type { CourseAnalytics } from "@/features/academics/analytics";
 
-// D7: recharts loads only when a staff member opens an offering page.
+// D7: recharts loads only when the Course owner opens a Course page.
 const AnalyticsChart = dynamic(() => import("./analytics-chart"), {
   ssr: false,
   loading: () => <div className="h-40 w-full animate-pulse rounded-lg border bg-muted" />,
@@ -24,7 +24,7 @@ function Stat({ label, value }: { label: string; value: string }) {
  * this component only decides how to render a suppressed bucket — never a
  * number — and lazy-loads the chart.
  */
-export function TaAnalytics({ analytics }: { analytics: OfferingAnalytics }) {
+export function TaAnalytics({ analytics }: { analytics: CourseAnalytics }) {
   const t = useTranslations("Analytics");
   const suppressedLabel = t("suppressed", { k: analytics.k });
 

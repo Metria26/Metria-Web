@@ -4,6 +4,10 @@
 > Owner lane: A
 > Last verified against SYMBOL_REGISTRY version: v1
 
+-- NOTE (2027-01-01 D1 extension, plan-d1.md): historical design; evaluation_periods.offering_id is renamed
+-- course_id and booking staff checks become Course-owner checks (single owner TA/Teacher per Course); payload keys
+-- offering_id/offering_code become course_id/course_code. See SYMBOL_REGISTRY.md 2027-01-01 delta.
+
 -- Supabase CLI migration source. Timestamp and lane prefix are assigned in migration-plan.md.
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE IF NOT EXISTS public.evaluation_periods(id uuid NOT NULL DEFAULT gen_random_uuid(), university_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), created_by uuid, offering_id uuid NOT NULL, section_id uuid NOT NULL, title text NOT NULL, starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL, cutoff_hours integer NOT NULL DEFAULT 6, allow_swaps boolean NOT NULL DEFAULT false, CONSTRAINT evaluation_periods_pkey PRIMARY KEY(id), CONSTRAINT evaluation_periods_tenant_id_key UNIQUE(university_id,id), CONSTRAINT evaluation_periods_university_fk FOREIGN KEY(university_id) REFERENCES public.universities(id) ON DELETE RESTRICT, CONSTRAINT evaluation_periods_offering_id_tenant_fk FOREIGN KEY(university_id,offering_id) REFERENCES public.course_offerings(university_id,id) ON DELETE RESTRICT);

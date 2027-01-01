@@ -4,14 +4,13 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { PeriodForm } from "@/features/booking/ui/forms";
 
 export const metadata: Metadata = {
   title: "New period",
 };
 
-// Per-user, RLS-scoped data behind auth: this route is allowed to block
-// (same rationale as the (app) layout's instant=false).
 export const instant = false;
 
 export default async function NewBookingPeriodPage() {
@@ -23,57 +22,46 @@ export default async function NewBookingPeriodPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  let staffedOfferingIds: string[] = [];
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("auth_user_id", user.id)
-      .maybeSingle();
-    if (profile) {
-      // offering_staff_manage (T-A003) gates this read to tenant managers.
-      const { data: staffRows } = await supabase
-        .from("offering_staff")
-        .select("offering_id")
-        .eq("profile_id", profile.id);
-      staffedOfferingIds = [...new Set((staffRows ?? []).map((row) => row.offering_id))];
-    }
+  const { data: profile } = user
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
+    : { data: null };
+
+  const roles = profile
+    ? await loadViewerRoleInfo(supabase, profile.id, profile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
+
+  let courseRows: { id: string; code: string; title: string }[] = [];
+  if (profile && roles.canTeach) {
+    const { data } = await supabase
+      .from("courses")
+      .select("id, code, title")
+      .eq("owner_profile_id", profile.id)
+      .order("code");
+    courseRows = (data ?? []) as { id: string; code: string; title: string }[];
   }
+  const ownedCourseIds = courseRows.map((course) => course.id);
 
-  const [offeringsRes, sectionsRes] = await Promise.all([
-    staffedOfferingIds.length > 0
-      ? supabase
-          .from("course_offerings")
-          .select("id, offering_code, courses(code)")
-          .in("id", staffedOfferingIds)
-      : Promise.resolve({
-          data: [] as { id: string; offering_code: string; courses: { code: string } | null }[],
-        }),
-    staffedOfferingIds.length > 0
-      ? supabase
+  const sectionsRes =
+    ownedCourseIds.length > 0
+      ? await supabase
           .from("sections")
-          .select("id, section_code, offering_id")
-          .in("offering_id", staffedOfferingIds)
-      : Promise.resolve({
-          data: [] as { id: string; section_code: string; offering_id: string }[],
-        }),
-  ]);
+          .select("id, section_code, course_id")
+          .in("course_id", ownedCourseIds)
+          .order("section_code")
+      : { data: [] as { id: string; section_code: string; course_id: string }[] };
 
-  // PostgREST embeds are typed as relation | relation[] (no cardinality
-  // inference): cast to the one-to-one shape the FK guarantees.
-  const offeringRows = (offeringsRes.data ?? []) as unknown as {
-    id: string;
-    offering_code: string;
-    courses: { code: string } | null;
-  }[];
-  const offerings = offeringRows.map((offering) => ({
-    id: offering.id,
-    label: `${offering.courses?.code ?? offering.offering_code} · ${offering.offering_code}`,
+  const courses = courseRows.map((course) => ({
+    id: course.id,
+    label: `${course.code} — ${course.title}`,
   }));
   const sections = (sectionsRes.data ?? []).map((section) => ({
     id: section.id,
     label: section.section_code,
-    offeringId: section.offering_id,
+    courseId: section.course_id,
   }));
 
   return (
@@ -88,12 +76,12 @@ export default async function NewBookingPeriodPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">{t("newPeriod")}</h1>
       </div>
-      {offerings.length === 0 ? (
-        <div data-testid="no-staffed-offerings">
+      {courses.length === 0 ? (
+        <div data-testid="no-owned-courses">
           <EmptyState title={t("notStaffTitle")} description={t("notStaffHint")} />
         </div>
       ) : (
-        <PeriodForm offerings={offerings} sections={sections} />
+        <PeriodForm courses={courses} sections={sections} />
       )}
     </div>
   );

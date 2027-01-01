@@ -7,7 +7,7 @@ import { createDashboardAction, updateDashboardAction } from "../actions";
 import { type ActionResult } from "../contracts";
 
 type SelectOption = { id: string; label: string };
-type SectionOption = SelectOption & { offeringId: string };
+type SectionOption = SelectOption & { courseId: string };
 
 export type DashboardFormDefaults = {
   title: string;
@@ -50,13 +50,13 @@ function ErrorBox({ state }: { state: ActionResult | null }) {
  * binding, dates, deadline rules, group rules and the Group ID prefix.
  */
 export function DashboardForm({
-  offerings,
+  courses,
   sections,
   defaults,
   mode,
   dashboardId,
 }: {
-  offerings: SelectOption[];
+  courses: SelectOption[];
   sections: SectionOption[];
   defaults?: DashboardFormDefaults;
   mode: "create" | "edit";
@@ -77,8 +77,8 @@ export function DashboardForm({
     },
     null,
   );
-  const [offeringId, setOfferingId] = useState(offerings[0]?.id ?? "");
-  const sectionOptions = sections.filter((section) => section.offeringId === offeringId);
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
+  const sectionOptions = sections.filter((section) => section.courseId === courseId);
 
   useEffect(() => {
     if (state?.ok && mode === "edit") router.refresh();
@@ -91,20 +91,20 @@ export function DashboardForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5">
-          <span className={labelClass}>{t("fields.offering")}</span>
+          <span className={labelClass}>{t("fields.course")}</span>
           <select
-            name="offeringId"
+            name="courseId"
             required
             disabled={mode === "edit"}
-            value={offeringId}
-            onChange={(event) => setOfferingId(event.target.value)}
+            value={courseId}
+            onChange={(event) => setCourseId(event.target.value)}
             className={fieldClass}
-            data-testid="dashboard-offering"
+            data-testid="dashboard-course"
           >
             <option value="" disabled>
               {t("selectPlaceholder")}
             </option>
-            {offerings.map((option) => (
+            {courses.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
               </option>

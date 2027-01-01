@@ -116,9 +116,9 @@ export const importConfirmResponseSchema = z.object({
 });
 export type ImportConfirmResponse = z.infer<typeof importConfirmResponseSchema>;
 
-/** private.offering_marksheet output (registry delta 2026-10-15, T-A004). */
+/** private.course_marksheet output (Course/Section single-owner model). */
 export const marksheetSchema = z.object({
-  offeringId: z.string().uuid(),
+  courseId: z.string().uuid(),
   cohortSize: z.number().int().min(0),
   threshold: z.number().int().min(1),
   thresholdMet: z.boolean(),

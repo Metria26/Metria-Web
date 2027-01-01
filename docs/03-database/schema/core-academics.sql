@@ -4,6 +4,14 @@
 > Owner lane: A
 > Last verified against SYMBOL_REGISTRY version: v1
 
+-- NOTE (2027-01-01 D1 extension, approved in plan-d1.md; see SYMBOL_REGISTRY 2027-01-01 delta):
+-- This is the historical MVP design source. Live schema after the D1 migration:
+--   old catalog courses -> course_catalog (legacy/archive only);
+--   course_offerings -> courses (term-scoped, one owner_profile_id TA/Teacher, direct code/title/description/department);
+--   offering_staff is dropped; sections/assessments use course_id;
+--   authorization is Course-owner scoped (private.is_course_owner / is_course_staff / is_section_staff) + role permissions.
+-- Supabase migrations remain the live schema source of truth.
+
 -- Supabase CLI migration source. Timestamp and lane prefix are assigned in migration-plan.md.
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE IF NOT EXISTS public.departments(id uuid NOT NULL DEFAULT gen_random_uuid(), university_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), created_by uuid, name text NOT NULL, slug text NOT NULL, CONSTRAINT departments_pkey PRIMARY KEY(id), CONSTRAINT departments_tenant_id_key UNIQUE(university_id,id), CONSTRAINT departments_university_fk FOREIGN KEY(university_id) REFERENCES public.universities(id) ON DELETE RESTRICT);

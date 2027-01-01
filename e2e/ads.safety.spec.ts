@@ -247,7 +247,7 @@ test.describe("ads safety (T-B003)", () => {
     await page.context().addCookies([consentCookie()]);
     await signInE2E(page);
 
-    for (const path of ["/app", "/app/marks", "/app/offerings", "/app/bookings"]) {
+    for (const path of ["/app", "/app/marks", "/app/courses", "/app/bookings"]) {
       await page.goto(path);
       await expect(page.getByTestId("app-adsterra-units"), `${path} app ad wrapper`).toBeVisible();
       await expect(page.getByTestId("hilltop-vast"), `${path} video unit`).toHaveCount(1);
@@ -356,7 +356,7 @@ test.describe("ads safety (T-B003)", () => {
     await page.context().addCookies([consentCookie()]);
     await signInE2E(page);
 
-    await page.goto(`/app/offerings/${offeringId}/marksheet`);
+    await page.goto(`/app/courses/${offeringId}/marksheet`);
     await expect(page.getByTestId("sensitive-gate")).toHaveAttribute("data-state", "hidden");
     await expect(page.getByTestId("marksheet-total")).toHaveCount(0);
     await expect(page.getByTestId("ad-slot")).toHaveCount(1);

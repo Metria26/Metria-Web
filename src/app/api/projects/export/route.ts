@@ -1,12 +1,13 @@
 import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
+import { isCourseOwnerStaff } from "@/features/projects/access";
 import { formatDateTime } from "@/lib/time-format";
 
 /**
  * GET /api/projects/export (owner request 2026-11-11, section 11)
  * Query: dashboardId (required), groupIds (optional CSV of group ids).
- * Real .xlsx workbook (never CSV) built from live RLS-guarded reads; the TA
- * must be offering staff on the dashboard's offering (or a platform admin).
+ * Real .xlsx workbook (never CSV) built from live RLS-guarded reads; the caller
+ * must own the dashboard's Course (or be a platform admin).
  */
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -89,23 +90,16 @@ export async function GET(request: Request): Promise<Response> {
 
   const { data: dashboard } = await supabase
     .from("project_dashboards")
-    .select("id, university_id, offering_id, title")
+    .select("id, university_id, course_id, title")
     .eq("id", dashboardId)
     .maybeSingle();
   if (!dashboard || dashboard.university_id !== profile.university_id) {
     return new Response(JSON.stringify({ code: "not_found" }), { status: 404 });
   }
 
-  // Authorization: offering staff or platform admin only (RLS re-checks reads).
-  const { data: staff } = await supabase
-    .from("offering_staff")
-    .select("id")
-    .eq("offering_id", dashboard.offering_id)
-    .eq("profile_id", profile.id)
-    .maybeSingle();
-  if (!staff) {
-    const { data: admin } = await supabase.from("platform_admins").select("id").maybeSingle();
-    if (!admin) return new Response(JSON.stringify({ code: "forbidden" }), { status: 403 });
+  // Authorization: Course owner or platform admin only (RLS re-checks reads).
+  if (!(await isCourseOwnerStaff(supabase, profile, dashboard.course_id))) {
+    return new Response(JSON.stringify({ code: "forbidden" }), { status: 403 });
   }
 
   const requestedIds = groupIdsParam

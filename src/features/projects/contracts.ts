@@ -48,7 +48,7 @@ const groupIdPrefixSchema = z
 
 export const dashboardInputSchema = z
   .object({
-    offeringId: z.string().uuid("offeringRequired"),
+    courseId: z.string().uuid("courseRequired"),
     sectionId: z.string().uuid("sectionRequired").optional().or(z.literal("")),
     title: z.string().trim().min(3, "titleMin").max(160, "titleMax"),
     description: z.string().max(4000, "descriptionMax").optional().default(""),
@@ -77,7 +77,7 @@ export const dashboardInputSchema = z
   );
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 
-/** Update schema: dashboard identity fields (offering/section/dates) are not editable. */
+/** Update schema: dashboard identity fields (Course/Section/dates) are not editable. */
 export const dashboardUpdateSchema = z
   .object({
     title: z.string().trim().min(3, "titleMin").max(160, "titleMax"),

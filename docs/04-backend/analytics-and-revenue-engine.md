@@ -12,6 +12,8 @@
 
 # Analytics and Revenue Engine
 
+> **D1 extension note (2027-01-01, `plan-d1.md`):** after the Course rename, authenticated Course/Section pages attribute to `staff_pool`, which resolves to that Course's single owner TA (`courses.owner_profile_id`) instead of `offering_staff`. The `offering_id` field becomes `course_id` and page type `'offering'` becomes `'course'`; snapshots should preserve the owner TA resolved at attribution time even if ownership is later reassigned.
+
 ## Visit attribution
 Ingest only allowlisted route/page identifiers after consent where required. Do not store raw IP, full user agent, email, or permanent visitor ID. Use a daily rotating salted hash and bot filters; aggregate raw partitions daily, retain raw 90 days. Attribution rules are versioned by effective date: TA public profile → that TA; authored public guide → credited author; public course catalog → platform unless explicit offering staff rule is published; private section page → staff pool under disclosed rule; calculators/tools/home/legal → platform. Shared pages split only by documented rule.
 

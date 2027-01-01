@@ -40,7 +40,7 @@ test.describe("TA marks import journey", () => {
 
     // --- Setup: course → offering → section → assessment → enroll (TA becomes
     // offering staff automatically through createOfferingAction's staffing row).
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("new-offering-link").click();
     await expect(page).toHaveURL(/\/app\/offerings\/new$/);
 
@@ -62,7 +62,7 @@ test.describe("TA marks import journey", () => {
     await expect(page.getByTestId("offering-form-error")).toBeHidden();
 
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );

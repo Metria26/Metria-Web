@@ -23,12 +23,12 @@ Feature IDs are sourced from the supplied sketch; §15 migration/cleanup is excl
 | 1.2 | P1 | A | `foundation-auth` | /auth/*; /app/profile | T-A002 | `foundation-auth.test.sql` |
 | 1.3 | P1 | A | `foundation-auth` | /auth/*; /app/profile | T-A002 | `foundation-auth.test.sql` |
 | 1.4 | P1 | A | `foundation-auth` | /auth/*; /app/profile | T-A002 | `foundation-auth.test.sql` |
-| 2.1 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
-| 2.2 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
-| 2.3 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
-| 2.4 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
-| 2.5 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
-| 2.6 | P1 | A | `core-academics` | /app/offerings/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.1 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.2 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.3 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.4 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.5 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
+| 2.6 | P1 | A | `core-academics` | /app/courses/*; /app/marks/*; /app/dashboard | T-A003; T-A004; T-A005 | `core-academics.test.sql` |
 | 3.1 | P2 | A | `evaluation-booking` | /app/bookings/* | T-A006; T-A007 | `evaluation-booking.test.sql` |
 | 3.2 | P2 | A | `evaluation-booking` | /app/bookings/* | T-A006; T-A007 | `evaluation-booking.test.sql` |
 | 3.3 | P2 | A | `evaluation-booking` | /app/bookings/* | T-A006; T-A007 | `evaluation-booking.test.sql` |
@@ -92,7 +92,7 @@ Feature IDs are sourced from the supplied sketch; §15 migration/cleanup is excl
 - `/auth/*` — see `05-frontend/route-map.md`; owned by A.
 - `/app/dashboard` — see `05-frontend/route-map.md`; owned by A.
 - `/app/profile` — see `05-frontend/route-map.md`; owned by A.
-- `/app/offerings/*` — see `05-frontend/route-map.md`; owned by A.
+- `/app/courses/*` — see `05-frontend/route-map.md`; owned by A.
 - `/app/marks/*` — see `05-frontend/route-map.md`; owned by A.
 - `/app/bookings/*` — see `05-frontend/route-map.md`; owned by A.
 - `/app/objections/*` — see `05-frontend/route-map.md`; owned by A.

@@ -6,7 +6,6 @@ import { assessmentInputSchema, type ActionResult } from "@/features/academics/c
 import {
   createAssessmentAction,
   createCourseAction,
-  createOfferingAction,
   createSectionAction,
   enrollStudentAction,
 } from "@/features/academics/actions";
@@ -20,7 +19,7 @@ const buttonClass =
   "inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
 
 function FormError({ state, testId }: { state: ActionResult | null; testId: string }) {
-  const t = useTranslations("Offerings");
+  const t = useTranslations("Courses");
   if (!state || state.ok) return null;
   return (
     <p role="alert" data-testid={testId} className="text-sm text-destructive">
@@ -44,7 +43,7 @@ function SelectField({
   testId?: string;
   defaultValue?: string;
 }) {
-  const t = useTranslations("Offerings");
+  const t = useTranslations("Courses");
   return (
     <label className="grid gap-1.5">
       <span className={labelClass}>{label}</span>
@@ -68,8 +67,14 @@ function SelectField({
   );
 }
 
-export function CourseForm({ departments }: { departments: SelectOption[] }) {
-  const t = useTranslations("Offerings");
+export function CourseForm({
+  departments,
+  terms,
+}: {
+  departments: SelectOption[];
+  terms: SelectOption[];
+}) {
+  const t = useTranslations("Courses");
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
     async (_prev, formData) => createCourseAction(formData),
     null,
@@ -82,7 +87,7 @@ export function CourseForm({ departments }: { departments: SelectOption[] }) {
         <input
           name="code"
           required
-          maxLength={20}
+          maxLength={30}
           pattern="[A-Za-z0-9-]+"
           className={fieldClass}
           data-testid="course-code"
@@ -100,7 +105,13 @@ export function CourseForm({ departments }: { departments: SelectOption[] }) {
       </label>
       <label className="grid gap-1.5">
         <span className={labelClass}>{t("fields.description")}</span>
-        <textarea name="description" maxLength={1000} rows={2} className={fieldClass} />
+        <textarea
+          name="description"
+          maxLength={1000}
+          rows={2}
+          className={fieldClass}
+          data-testid="course-description"
+        />
       </label>
       {departments.length > 0 ? (
         <SelectField
@@ -110,6 +121,7 @@ export function CourseForm({ departments }: { departments: SelectOption[] }) {
           required={false}
         />
       ) : null}
+      <SelectField name="termId" label={t("fields.term")} options={terms} testId="course-term" />
       <FormError state={state} testId="course-form-error" />
       <button type="submit" disabled={pending} className={buttonClass} data-testid="course-submit">
         {pending ? t("saving") : t("actions.saveCourse")}
@@ -118,54 +130,8 @@ export function CourseForm({ departments }: { departments: SelectOption[] }) {
   );
 }
 
-export function OfferingForm({
-  courses,
-  terms,
-}: {
-  courses: SelectOption[];
-  terms: SelectOption[];
-}) {
-  const t = useTranslations("Offerings");
-  const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
-    async (_prev, formData) => createOfferingAction(formData),
-    null,
-  );
-
-  return (
-    <form action={formAction} data-testid="offering-form" className="grid max-w-md gap-3">
-      <SelectField
-        name="courseId"
-        label={t("fields.course")}
-        options={courses}
-        testId="offering-course"
-      />
-      <SelectField name="termId" label={t("fields.term")} options={terms} testId="offering-term" />
-      <label className="grid gap-1.5">
-        <span className={labelClass}>{t("fields.offeringCode")}</span>
-        <input
-          name="offeringCode"
-          required
-          maxLength={30}
-          pattern="[A-Za-z0-9-]+"
-          className={fieldClass}
-          data-testid="offering-code"
-        />
-      </label>
-      <FormError state={state} testId="offering-form-error" />
-      <button
-        type="submit"
-        disabled={pending}
-        className={buttonClass}
-        data-testid="offering-submit"
-      >
-        {pending ? t("saving") : t("actions.saveOffering")}
-      </button>
-    </form>
-  );
-}
-
-export function SectionForm({ offeringId }: { offeringId: string }) {
-  const t = useTranslations("Offerings");
+export function SectionForm({ courseId }: { courseId: string }) {
+  const t = useTranslations("Courses");
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
     async (_prev, formData) => createSectionAction(formData),
     null,
@@ -173,7 +139,7 @@ export function SectionForm({ offeringId }: { offeringId: string }) {
 
   return (
     <form action={formAction} data-testid="section-form" className="grid max-w-md gap-3">
-      <input type="hidden" name="offeringId" value={offeringId} />
+      <input type="hidden" name="courseId" value={courseId} />
       <label className="grid gap-1.5">
         <span className={labelClass}>{t("fields.sectionCode")}</span>
         <input
@@ -205,15 +171,15 @@ export function SectionForm({ offeringId }: { offeringId: string }) {
 }
 
 export function AssessmentForm({
-  offeringId,
+  courseId,
   sections,
   defaultSectionId,
 }: {
-  offeringId: string;
+  courseId: string;
   sections: SelectOption[];
   defaultSectionId?: string;
 }) {
-  const t = useTranslations("Offerings");
+  const t = useTranslations("Courses");
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
     async (_prev, formData) => createAssessmentAction(formData),
     null,
@@ -221,7 +187,7 @@ export function AssessmentForm({
 
   return (
     <form action={formAction} data-testid="assessment-form" className="grid max-w-md gap-3">
-      <input type="hidden" name="offeringId" value={offeringId} />
+      <input type="hidden" name="courseId" value={courseId} />
       <label className="grid gap-1.5">
         <span className={labelClass}>{t("fields.title")}</span>
         <input
@@ -302,7 +268,7 @@ export function EnrollmentForm({
   sections: SelectOption[];
   defaultSectionId?: string;
 }) {
-  const t = useTranslations("Offerings");
+  const t = useTranslations("Courses");
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
     async (_prev, formData) => enrollStudentAction(formData),
     null,

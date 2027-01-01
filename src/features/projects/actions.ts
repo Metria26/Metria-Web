@@ -112,7 +112,7 @@ export async function createDashboardAction(formData: FormData): Promise<ActionR
   if (!profile) return { ok: false, error: "notAuthorized" };
 
   const parsed = dashboardInputSchema.safeParse({
-    offeringId: emptyToUndefined(formData.get("offeringId")) ?? "",
+    courseId: emptyToUndefined(formData.get("courseId")) ?? "",
     sectionId: emptyToUndefined(formData.get("sectionId")),
     title: emptyToUndefined(formData.get("title")) ?? "",
     description: emptyToUndefined(formData.get("description")),
@@ -135,7 +135,7 @@ export async function createDashboardAction(formData: FormData): Promise<ActionR
 
   const result = await callRpc(supabase, "create_project_dashboard", {
     p_university_id: profile.university_id,
-    p_offering_id: data.offeringId,
+    p_course_id: data.courseId,
     p_section_id: data.sectionId ? data.sectionId : null,
     p_title: data.title,
     p_description: data.description,

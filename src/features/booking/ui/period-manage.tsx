@@ -16,7 +16,7 @@ import { MoveSlotForm, ReassignForm } from "./forms";
 
 /**
  * Staff-only roster of every booking in a period (T-A students are never sent
- * this data — the RPC only returns it to offering staff). Slots are already
+ * this data — the RPC only returns it to the Course owner). Slots are already
  * SQL-ordered by slot time then natural email; the local sort keeps the table
  * stable against payload reshuffles and matches the RPC ordering rule.
  */

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { isCourseOwnerStaff } from "@/features/projects/access";
 import {
   GroupStatusControl,
   LinksManager,
@@ -39,7 +40,11 @@ export default async function ProjectGroupDetailPage({
     data: { user },
   } = await supabase.auth.getUser();
   const { data: profile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
   const { data: group } = await supabase
@@ -55,21 +60,13 @@ export default async function ProjectGroupDetailPage({
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, offering_id, status, deadline_at, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_project_links",
+      "id, title, course_id, status, deadline_at, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_project_links",
     )
     .eq("id", group.dashboard_id)
     .maybeSingle();
   if (!dashboard) notFound();
 
-  const { data: staffRow } = profile
-    ? await supabase
-        .from("offering_staff")
-        .select("id")
-        .eq("offering_id", dashboard.offering_id)
-        .eq("profile_id", profile.id)
-        .maybeSingle()
-    : { data: null };
-  if (!staffRow) notFound(); // TA-only page
+  if (!(await isCourseOwnerStaff(supabase, profile, dashboard.course_id))) notFound();
 
   const [
     membersRes,
