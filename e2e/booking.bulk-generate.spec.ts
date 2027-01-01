@@ -58,7 +58,7 @@ test.describe("booking bulk generate", () => {
     await signInE2E(page, { email: E2E_TA_EMAIL, password: E2E_TA_PASSWORD });
 
     // --- Course → offering (auto-staffs the TA) → section (mirrors journey).
-    await page.goto("/app/offerings");
+    await page.goto("/app/courses");
     await page.getByTestId("new-offering-link").click();
     await page.getByTestId("course-code").fill(courseCode);
     await page.getByTestId("course-title").fill("BG Bulk Engineering");
@@ -79,7 +79,7 @@ test.describe("booking bulk generate", () => {
     await expect(page.getByTestId("offering-form-error")).toBeHidden();
 
     await expect(async () => {
-      await page.goto("/app/offerings");
+      await page.goto("/app/courses");
       await expect(page.getByTestId("offering-item").filter({ hasText: offeringCode })).toHaveCount(
         1,
       );
