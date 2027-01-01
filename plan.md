@@ -367,7 +367,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff note (Done / Next / Blockers) |
 |---|---|---|---|---|---|
-| 1 | Jan 1 | Hassan | W0-A Admin actions | In progress | Done: registry delta, migration + audited RPCs, actions/UI/i18n, vitest 24/24, pgTAP authored (56), cloud history reconciled (17 migrations) + W0-A migration pushed/verified; Next: PR/CI, merge/Render deploy, owner prod smoke; Blockers: local Docker absent (pgTAP CI), no physical cloud backup/PITR (local snapshot + rollback saved) |
+| 1 | Jan 1 | Hassan | W0-A Admin actions | Deployed; owner QA pending | Done: registry delta, migration + audited RPCs, actions/UI/i18n, vitest 24/24, pgTAP authored (56), cloud history reconciled (17 migrations) + W0-A migration pushed/verified, PR #37 merged (`63469bb`), Render redeployed + health 200; Next: owner prod smoke; Blockers: local Docker absent + GitHub Actions CI workflow disabled (pgTAP unexecuted), no physical cloud backup/PITR (local snapshot + rollback saved) |
 | 2 | Jan 2 | Zohaib | W0-B Terms + staff | ☐ | |
 | 3 | Jan 3 | Hassan | W1-A Objections pt 1 | ☐ | |
 | 4 | Jan 4 | Zohaib | W1-B Coursework pt 1 | ☐ | |

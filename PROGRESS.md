@@ -9,14 +9,14 @@
 - **Active day / package:** D1 (Fri Jan 1) — **W0-A** Admin membership activation + role assignment actions (Hassan, 1.0 VD)
 - **Detailed plan:** `plad-d1.md`
 - **Branch:** `feat/w0-a-admin-actions`
-- **Current step:** Step 6 in progress — cloud pre-flight reconciled, W0-A migration applied to cloud and verified; owner requested PR + Render redeploy for direct production testing (PR/CI/merge/deploy pending)
-- **Blockers:** Local pgTAP cannot run (Docker/Podman not installed); CI is the pgTAP gate. Cloud project has no physical backups/PITR (`backups list` empty) and local `db dump` needs Docker; pre-push schema snapshot + rollback SQL saved under `%TEMP%\opencode` instead; migration is additive functions only.
+- **Current step:** Step 6d — W0-A merged to `main` (PR #37, merge `63469bb`), cloud migration applied, Render redeploy detected and `/api/health` 200; awaiting owner production smoke test
+- **Blockers:** Local pgTAP cannot run (Docker/Podman not installed) and repo GitHub Actions workflow `CI` is `disabled_manually`, so the 56 pgTAP assertions are still unexecuted; production manual QA is the remaining verification. Cloud project has no physical backups/PITR (`backups list` empty) and local `db dump` needs Docker; pre-push schema snapshot + rollback SQL saved under `%TEMP%\opencode` instead; migration is additive functions only.
 
 ## 15-day schedule tracker
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff / notes |
 |---|---|---|---|---|---|
-| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Cloud history reconciled + W0-A migration applied/verified; PR/CI/merge + Render deploy pending for owner production test; pgTAP pending CI (no local Docker) |
+| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | Deployed; owner QA pending | PR #37 merged (`63469bb`); cloud history reconciled + W0-A migration applied/verified; Render redeployed (assets changed, health 200); owner production smoke pending; pgTAP unexecuted (no local Docker; repo Actions workflow disabled) |
 | 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff | Not started | |
 | 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 | Not started | |
 | 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 | Not started | |
@@ -45,7 +45,8 @@
 - [x] Step 5: Minimal tests — pgTAP `admin-management.rls.test.sql`, vitest `contracts.test.ts`, targeted eslint + tsc (commit; pgTAP execution pending CI/owner — no Docker locally)
 - [x] Step 6a: Docs (`README.md`, `plan.md` tracker) updated
 - [x] Step 6b: Cloud pre-flight reconciled — verified all 17 post-Nov-13 migrations (`20261125100000`–`20261206000000`) functionally applied in cloud, repaired remote migration history, saved pre-push schema snapshot/rollback SQL, pushed `20270101000000_s_admin_membership_roles.sql`, verified 6 functions + grants + SECURITY DEFINER/invoker + search_path + migration history
-- [ ] Step 6c: Push branch → open PR → CI (incl. pgTAP) → merge → Render deploy → production smoke/owner test
+- [x] Step 6c: Pushed branch → opened PR #37 → merged to `main` (`63469bb`) → Render auto-redeploy detected after ~106s → `/api/health` 200 (PR checks: Netlify preview passed; GitHub Actions `CI` workflow is disabled manually, so no pgTAP CI run)
+- [ ] Step 6d: Owner production smoke test (pending)
 
 ### Files touched (current package)
 
@@ -65,7 +66,8 @@
 - `c80175c` feat(admin): wire membership and role management actions and UI
 - `a9c1879` test(admin): cover membership/role RPC guards and contracts
 - `b5a2514` docs: log W0-A admin actions
-- (`docs: ...` cloud reconciliation state update pending)
+- `d597ed1` docs: record W0-A cloud migration reconciliation
+- PR #37 merged as `63469bb` (Render auto-deployed)
 
 ### Commands / gates run (current package)
 
@@ -80,22 +82,23 @@
 - `pnpm exec supabase db push --linked --dry-run --skip-vault` → only `20270101000000_s_admin_membership_roles.sql`; `db push --linked --skip-vault --yes` applied successfully.
 - Post-push cloud check → all 6 functions exist, `authenticated` execute on all, `anon` execute on none, private functions `SECURITY DEFINER`, public wrappers invoker, all `search_path=""`, migration history row `20270101000000` present.
 - `GET https://metria-web.onrender.com/api/health` → `200 {"status":"ok"}` before W0-A deploy.
+- `git push -u origin feat/w0-a-admin-actions`; `gh pr create` → PR #37; `gh pr checks 37` → only Netlify preview checks ran (`gh workflow list` → `CI disabled_manually`, so pgTAP CI did not run); `gh pr merge 37 --merge` → `63469bb`; Render redeploy detected via changed production `/_next/static/*` assets after ~106s; post-deploy `/api/health` → `200 {"status":"ok"}`.
 
 ## Blockers / open questions (global)
 
-- Local pgTAP run requires Docker (not installed); CI `supabase test db` is the execution gate for the new 56-assertion pgTAP file.
+- Local pgTAP run requires Docker (not installed); repo GitHub Actions workflow `CI` is `disabled_manually`, so the new 56-assertion pgTAP file remains unexecuted. Production manual smoke is the current verification.
 - Cloud physical backups/PITR are unavailable on the current plan; schema snapshot + explicit rollback SQL captured locally before the additive push.
 
 ## Day-by-day handoff log
 
 ### D1 — Fri Jan 1 — W0-A (Hassan) — In progress
 
-- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols); Step 2 migration added with 3 audited RPCs, public wrappers and grants; Steps 3–4 added contracts/actions/loaders, functional client views (approve/reactivate/suspend, assign/revoke/reassign), page prop, and i18n copy; Step 5 added Vitest contracts (24 passed), eslint/tsc checked, and 56-assertion pgTAP file `admin-management.rls.test.sql`; Step 6 docs updated and cloud pre-flight completed: remote history repaired for 17 functionally-verified migrations (`20261125100000`–`20261206000000`), pre-push snapshot/rollback saved, W0-A migration applied to cloud and verified.
-- **Next:** Push branch + open PR → CI (incl. `supabase test db` pgTAP) → merge → Render auto-deploy → owner production smoke test.
-- **Blockers:** Local pgTAP execution blocked (Docker/Podman absent); CI is the gate. Physical cloud backups/PITR unavailable; additive-only migration applied with local schema snapshot/rollback SQL.
+- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols); Step 2 migration added with 3 audited RPCs, public wrappers and grants; Steps 3–4 added contracts/actions/loaders, functional client views (approve/reactivate/suspend, assign/revoke/reassign), page prop, and i18n copy; Step 5 added Vitest contracts (24 passed), eslint/tsc checked, and 56-assertion pgTAP file `admin-management.rls.test.sql`; Step 6 docs updated and cloud pre-flight completed: remote history repaired for 17 functionally-verified migrations (`20261125100000`–`20261206000000`), pre-push snapshot/rollback saved, W0-A migration applied to cloud and verified; PR #37 merged (`63469bb`) and Render redeployed (health 200).
+- **Next:** Owner production smoke test (pending signup approve/suspend/reactivate, role assign/revoke/duplicate error, audit rows). pgTAP remains unexecuted until Docker or GitHub Actions is enabled.
+- **Blockers:** Local pgTAP execution blocked (Docker/Podman absent); GitHub Actions `CI` workflow disabled manually, so no CI pgTAP run. Physical cloud backups/PITR unavailable; additive-only migration applied with local schema snapshot/rollback SQL.
 
 ## Overall handoff note
 
-- **Done:** Full 15-day tracker live; W0-A Steps 0–6a/6b complete and committed; cloud migration `20270101000000` applied and verified; docs updated.
-- **Next:** Open PR, wait CI, merge to trigger Render redeploy, confirm health, hand off production smoke checklist to owner.
-- **Blockers:** Local pgTAP not runnable without Docker (CI covers); no physical cloud backups available (snapshot + rollback saved).
+- **Done:** Full 15-day tracker live; W0-A Steps 0–6c complete and committed; cloud migration `20270101000000` applied/verified; PR #37 merged (`63469bb`); Render redeployed and health 200; docs updated.
+- **Next:** Owner production smoke test on `https://metria-web.onrender.com` (admin memberships/roles actions + audit rows).
+- **Blockers:** Local pgTAP and CI pgTAP not runnable (no Docker locally; Actions workflow disabled manually); no physical cloud backups available (snapshot + rollback saved).
