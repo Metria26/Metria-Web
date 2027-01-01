@@ -1358,11 +1358,74 @@
   "AdminRoles": {
     "title": "Roles Administration",
     "subtitle": "Manage role assignments and permissions across the university.",
-    "capability": "Requires platform administrator privileges."
+    "capability": "Requires platform administrator privileges.",
+    "assignTitle": "Assign a role",
+    "assignHint": "Grant student, TA, or teacher access to a member of this university.",
+    "listTitle": "Role assignments",
+    "profileLabel": "Member",
+    "selectProfile": "Select a member",
+    "roleLabel": "Role",
+    "selectRole": "Select a role",
+    "roleOptions": {
+      "student": "Student",
+      "ta": "TA",
+      "teacher": "Teacher"
+    },
+    "active": "Active",
+    "revoked": "Revoked",
+    "assignedAt": "Assigned",
+    "revokedAt": "Revoked",
+    "actions": {
+      "assign": "Assign role",
+      "revoke": "Revoke",
+      "reassign": "Assign again",
+      "saving": "Saving…"
+    },
+    "saved": "Saved.",
+    "empty": "No role assignments yet.",
+    "errors": {
+      "notAuthorized": "You do not have permission to do that.",
+      "invalidInput": "Check the form values and try again.",
+      "notFound": "That member or assignment no longer exists.",
+      "alreadyAssigned": "That member already has this active role.",
+      "invalidTransition": "That membership status change is not allowed.",
+      "cannotSuspendSelf": "You cannot suspend your own membership.",
+      "notActive": "That assignment is already revoked.",
+      "serviceUnavailable": "Admin actions are unavailable right now. Try again shortly.",
+      "generic": "Something went wrong. Try again."
+    }
   },
   "AdminMemberships": {
     "title": "Memberships Administration",
     "subtitle": "Manage university member accounts, status, and approvals.",
-    "capability": "Requires platform administrator privileges."
+    "capability": "Requires platform administrator privileges.",
+    "status": {
+      "pending": "Pending",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "rolesLabel": "Roles",
+    "noRoles": "No active roles",
+    "you": "You",
+    "joinedAt": "Joined",
+    "actions": {
+      "approve": "Approve",
+      "reactivate": "Reactivate",
+      "suspend": "Suspend",
+      "saving": "Saving…"
+    },
+    "saved": "Saved.",
+    "empty": "No memberships found for this university.",
+    "errors": {
+      "notAuthorized": "You do not have permission to do that.",
+      "invalidInput": "Check the form values and try again.",
+      "notFound": "That member or assignment no longer exists.",
+      "alreadyAssigned": "That member already has this active role.",
+      "invalidTransition": "That membership status change is not allowed.",
+      "cannotSuspendSelf": "You cannot suspend your own membership.",
+      "notActive": "That assignment is already revoked.",
+      "serviceUnavailable": "Admin actions are unavailable right now. Try again shortly.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

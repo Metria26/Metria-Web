@@ -24,7 +24,7 @@ export default async function MembershipsAdminPage() {
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
       <p className="mt-1 text-xs text-muted-foreground">{t("capability")}</p>
-      <MembershipsAdminView data={data} />
+      <MembershipsAdminView data={data} currentProfileId={ctx.profileId} />
     </div>
   );
 }
