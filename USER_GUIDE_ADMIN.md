@@ -2,24 +2,28 @@
 
 This guide explains how to use the Metria administration console. It is written for the platform administrator account — the one account that can open the console. No technical knowledge is needed for the day-to-day actions described here.
 
-Current version of the app: October 2026.
+Current version of the app: January 2027 (W0-A Memberships + Roles live; Course/Section single-owner model landing per `plan-d1.md`).
 
 ---
 
 ## 1. Who can use the console
 
 - Only **platform administrators** can open the console. If anyone else tries, they are sent back to the normal app.
-- The console is dedicated to **advertising controls**: feature flags, kill switches, placements, ad networks and configuration versions.
-- Other platform tools (for example approving new accounts or assigning TA/teacher roles) are **not part of the console yet** and are currently handled outside the app. See section 10.
+- The console currently has three admin areas:
+  - **Memberships** (`/admin/memberships`): approve pending accounts, suspend active accounts, and reactivate suspended accounts.
+  - **Roles** (`/admin/roles`): assign/revoke **student**, **TA**, and **Teacher** roles to an active member by email, and reassign an existing role. Multiple roles on one account are allowed (for example TA + Student); a TA + Student user sees both their owned Courses and their enrolled student Courses.
+  - **Ads** (`/admin/ads`): advertising controls - feature flags, kill switches, placements, ad networks, and configuration versions.
+- Course model rules (approved D1 extension): a term-scoped **Course** has exactly one owner TA/Teacher; creating a Course automatically makes the creator its owner and staff TA. Teachers follow the same ownership flow as TAs. There is **no co-TA/co-teacher** attachment and the **Course Staff** panel is read-only (owner + Sections). Only platform-admin audited reassignment changes a Course owner (`reassign_course_owner`; backend/admin tooling). See section 10 for what is still outside the console.
 
 ---
 
 ## 2. Signing in and opening the console
 
 1. Sign in at the normal sign-in page with the platform administrator Google account.
-2. You land on the regular app dashboard. There is **no menu link to the console yet**.
-3. Open the admin console by adding `/admin/ads` to the site address (for example, `https://your-site/admin/ads`) and pressing Enter.
-4. Bookmark that address for quick access.
+2. You land on the regular app dashboard.
+3. Open the admin console by adding `/admin/memberships`, `/admin/roles`, or `/admin/ads` to the site address (for example, `https://metria-web.onrender.com/admin/memberships`) and pressing Enter.
+4. Bookmark those addresses for quick access.
+5. Approve new memberships in **Memberships** first, then assign TA/Teacher roles in **Roles**. A member needs an active membership and an active TA or Teacher role to create and own Courses.
 
 If you are signed in but not recognised as a platform administrator, the console redirects you to the normal dashboard.
 
@@ -156,13 +160,12 @@ Good practice: publish a version before and after any significant change, and af
 
 ## 10. What the console does not manage yet
 
-- **Account activation** — new users sign in with their university Google account but their access may wait for activation. There is no approval screen in the console yet; activation is currently handled by the platform operator outside the app.
-- **Roles (student / TA / teacher)** — course-staff permissions are assigned outside the console today. If a TA cannot create courses or enter marks, their role/staff access needs to be set up by the operator.
-- **Terms** — terms (e.g. "Fall 2026") are created outside the app; course staff need at least one term to open an offering.
-- **Audit log viewer** — every console change already writes an audit entry, but there is no screen to browse them yet.
+- **Terms** - terms (e.g. "Fall 2026", "Spring 2027") are currently created outside the app; the planned W0-B `/admin/terms` screen adds list/create/edit. TAs need an existing term in the Term dropdown when creating a Course directly at `/app/courses/new`.
+- **Course ownership changes** - Course Staff is read-only and no co-TA/co-teacher assignment exists. Each Course has exactly one owner TA/Teacher. If ownership must change, a platform administrator performs the audited `reassign_course_owner` backend action (target must be an active same-university member with an active TA/Teacher role); there is no day-to-day console workflow for this yet.
+- **Audit log viewer** — every console change and admin action already writes an audit entry, but there is no screen to browse them yet.
 - **Feature flags beyond the four ads switches** — other product flags are not shown in this console.
 
-If you are the operator as well as the administrator: new accounts, roles and terms are currently set up directly in the platform's database tools. Treat that as a back-office task, not something end users can do.
+If you are the operator as well as the administrator: approve memberships and assign roles in the admin pages above, not directly in the database. Terms remain a back-office task until W0-B lands; never use "co-TA" or offering-wide staff concepts, because Courses have a single TA/Teacher owner and the owner creates all Sections.
 
 ---
 

@@ -10,10 +10,12 @@
 
 ## 1. Objective
 
-1. **Unblock real users before semester start.** Today a non-admin signup is a `pending` membership (sees an empty app) and the admin Memberships/Roles buttons are inert; terms exist only in seed; only an offering's creator can be staff. Fix these first.
+1. **Unblock real users before semester start.** Today a non-admin signup is a `pending` membership (sees an empty app) and the admin Memberships/Roles buttons are inert; terms exist only in seed; only an offering's creator can be staff. Fix these first, and complete the approved D1 extension redesign in `plan-d1.md`: term-scoped **Courses** with one owner TA/Teacher, owner-created **Sections**, read-only Course Staff, no catalog in the product flow, and a full Offering -> Course rename (UI, API, RPCs, DB, permissions).
 2. **Ship the highest-usage semester features** from `docs/NOT_FOR_DEV/features.md`: marks objections, coursework + link submissions, notifications (in-app + email), calendar + ICS.
 3. **Make ad revenue transparent to TAs**: first-party visit counting + attribution, admin earnings entry + immutable monthly revenue allocation, and a TA earnings dashboard showing how much each TA has earned from their traffic (so the app can expand to multiple TAs who see their own numbers).
 4. **Do it without hurting production** (Render Free + single cloud Supabase = staging-as-prod; production not in active use, must stay healthy).
+
+**Terminology note (D1 extension, approved 2027-01-01):** After `plan-d1.md` lands, "offering" means **Course** everywhere; a Course has one owner TA/Teacher and zero or more owner-created Sections. `offering_staff`, the old catalog flow, and co-TA management are removed. Where later work packages in this file still say "offering"/"offering staff", read "Course"/"Course owner" and follow `plan-d1.md` for exact schema/RPC/route names.
 
 Baseline shipped today (for reference): auth + allowlist, roles/permissions + RLS, academics catalog + enrollment + bulk invites, marks + CSV importer + marksheets + analytics + announcements + dashboard, advanced booking (slots, capacity, cutoff, bulk generation, switch, evaluator seats/assignment, restructure, exports, group booking, staff move), Projects & Group Management module, ads (Adsterra/Hilltop/Monetag, consent, kill switches, admin), legal pages, read-only admin memberships/roles pages. Monetization DB tables (`page_visits_raw`, `page_visits_daily`, `attribution_rules`, `earnings_entries`, `revenue_share_models`, `revenue_allocations`, payout tables) and flags (`analytics.visits.enabled`, `revenue.share.enabled`, `payouts.enabled`) already exist from `20261016200000_b_monetization_ads.sql`; permission `platform.manage_revenue` and private RPC name `close_revenue_month` are registered.
 
@@ -37,7 +39,7 @@ Not built yet: objections, coursework, messaging, calendar, notifications, TA pu
 | Work package | features.md IDs | Docs / cards to load | Owner | Est. VD | Window |
 |---|---|---|---|---|---|
 | **W0-A** Admin activation + role assignment actions | 1.2, 14.2 | `docs/01-product/modules/admin.md`, `docs/09-ai-agent-setup/AGENTS.md`; `curr_plan_limitations.md` L1/L2 | Hassan | 1.0 | D1 |
-| **W0-B** Terms management + offering staff management | 1.3, 2.1 | `docs/01-product/modules/core-academics.md`; schema docs | Zohaib | 1.0 | D2 |
+| **W0-B** Terms management + read-only Course Staff display | 1.3, 2.1 | `docs/01-product/modules/core-academics.md`; schema docs; `plan-d1.md` | Zohaib | 1.0 | D2 |
 | **W1-A** Marks objections (raise, thread, statuses, audited mark change) | 4.1-4.3 | T-A008; `modules/marks-objections.md`; `schema|rls|functions/marks-objections.sql` | Hassan | 2.0 | D3, D5 |
 | **W1-B** Coursework + link submissions + course info | 6.1-6.4 | T-A010; `modules/coursework.md`; `schema|rls/functions coursework.sql` | Zohaib | 2.5 | D4, D6, D8 (half) |
 | **W1-C** Notifications: in-app inbox + email (no push) | 13.1 subset | T-A012 (partial); `modules/notifications-mobile.md`; schema docs; SYMBOL_REGISTRY event keys | Hassan | 2.0 | D7, D9 |
@@ -48,7 +50,7 @@ Not built yet: objections, coursework, messaging, calendar, notifications, TA pu
 | **TOTAL** | | | **H 7.0 / Z 7.0** | **14.0** | D1-D14 + D15 joint |
 
 **Milestones**
-- **M1 (end D2):** Real-user path works end to end - admin can approve a signup, assign TA role, create a term, attach a co-TA to an offering.
+- **M1 (end D2):** Real-user path works end to end - admin can approve a signup, assign TA role, create a term; a TA creates a Course (auto-owner/staff), creates Sections, and Course Staff displays the read-only owner + Sections.
 - **M2 (end D6):** Objections complete; coursework core complete.
 - **M3 (end D10):** Coursework, notifications, and calendar complete (all behind flags).
 - **M4 (end D13):** Feature freeze - revenue share (visits + earnings dashboard) complete, profile/nav done, security upgrade done, docs caught up.
@@ -56,7 +58,7 @@ Not built yet: objections, coursework, messaging, calendar, notifications, TA pu
 - **D15:** Release gate + flag activation + handover.
 
 **Descope ladder (if a work package slips, cut in this order; never cut Tier-0, RLS/authz tests, migrations safety, flags, release gate):**
-1. W2-A: use the seeded 50% percentage model only (drop admin model-version UI), keep visit counting to authenticated `/app` offering/section pages + simple UA bot filter, and drop public-page attribution.
+1. W2-A: use the seeded 50% percentage model only (drop admin model-version UI), keep visit counting to authenticated `/app` course/section pages + simple UA bot filter, and drop public-page attribution.
 2. W1-C: drop email, keep in-app inbox (keep email flag OFF).
 3. W1-D: keep personal entries + ICS; drop coursework-deadline aggregation into calendar if needed.
 4. W1-B: drop assignment guides + course info page editor; keep assignments + submissions + review.
@@ -69,7 +71,7 @@ Not built yet: objections, coursework, messaging, calendar, notifications, TA pu
 
 Production = Render (`https://metria-web.onrender.com`, auto-deploys `main`) + single cloud Supabase project `tixpnfbfordadffhqsqs` (staging-as-prod). Ads are ON and must stay ON. Kill switches are incident-only.
 
-1. **Additive migrations only.** No renames/drops in this cycle. Every migration has lane prefix (`a_`, `b_`, `s_` or `c_` for cross-lane fixes), UTC timestamp, rollback note, and an expand/contract statement.
+1. **Additive migrations only, with one approved exception.** No renames/drops in this cycle except the D1 extension Course model migration in `plan-d1.md` (single-owner Courses, Offering -> Course rename, retired `offering_staff`/catalog flow), which requires a preflight audit, fresh cloud snapshot/rollback, and a short coordinated maintenance window. Every migration has lane prefix (`a_`, `b_`, `s_` or `c_` for cross-lane fixes), UTC timestamp, rollback note, and an expand/contract statement.
 2. **Reconcile cloud migration state first.** Pre-flight: owner runs `pnpm exec supabase migration list --linked` (or equivalent) and confirms cloud includes all repo migrations through `20261206000000_a_marks_section_scope.sql`. If the cloud history is drifted/behind (post-Nov-6 work may not be applied), repair history per repo precedent (idempotent migrations; ops SQL via `db query --linked -f`; never dashboard edits) and apply pending additive migrations before any new work lands. Take a backup/snapshot first.
 3. **Main and cloud stay in sync.** Same-day rule: merge to `main` only when its migration is applied to cloud immediately after (or was already applied). Never leave `main` depending on unapplied schema. Feature code stays flag-gated OFF until D15.
 4. **Backup before every cloud schema push** (at minimum pre-flight and D14; take one before each new migration push if the CLI supports it quickly). Never run destructive SQL on cloud.
@@ -93,8 +95,8 @@ Production = Render (`https://metria-web.onrender.com`, auto-deploys `main`) + s
 
 | Day | Date (2027) | Owner | Work package (VD) | Done when |
 |---|---|---|---|---|
-| 1 | Fri Jan 1 | Hassan | W0-A Admin actions (1.0) | Pending user approved + TA role assigned via UI; audit rows; tests green; merged + cloud pushed |
-| 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff (1.0) | Spring 2027 term creatable; co-TA added to offering; tests green; merged + pushed |
+| 1 | Fri Jan 1 | Hassan | W0-A Admin actions (1.0) + D1 extension Course model/rename | W0-A deployed/verified; D1 extension docs, migration, app rename, dual-role fixes, tests green; merged + cloud pushed after snapshot/maintenance window |
+| 2 | Sat Jan 2 | Zohaib | W0-B Terms + read-only Course Staff (1.0) | Spring 2027 term creatable in admin UI; Course Staff shows single owner TA + Sections (no add/remove/co-TA); tests green; merged + pushed |
 | 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 (1.0) | Migration + RPCs + RLS + student raise/thread UI working locally; pgTAP green |
 | 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 (1.0) | Migration + RPCs + RLS + TA assignment management UI working locally; pgTAP green |
 | 5 | Tue Jan 5 | Hassan | W1-A Objections pt 2 (1.0) | TA inbox/thread/status + audited mark change; e2e journey green; merged + pushed |
@@ -117,7 +119,7 @@ Each package: read its docs/task card first; add registry delta before code for 
 
 ### W0-A - Admin membership activation + role assignment actions (Hassan, D1, 1.0 VD)
 
-Why: non-admin signups are `pending` (`university_memberships`); `private.current_university_ids()` returns only active memberships, so new students see nothing. `role_assignments` is seed-only, so TAs cannot get `academic.manage_offering`. Current admin pages render inert buttons (`MembershipsAdminView`, `RolesAdminView`).
+Why: non-admin signups are `pending` (`university_memberships`); `private.current_university_ids()` returns only active memberships, so new students see nothing. `role_assignments` is seed-only, so TAs cannot get `academic.manage_offering` (renamed `academic.manage_course` by the D1 extension). Current admin pages render inert buttons (`MembershipsAdminView`, `RolesAdminView`).
 
 Scope:
 - Wire real server actions behind `requireAdmin()` (`src/features/admin/management/`):
@@ -128,16 +130,16 @@ Scope:
 - Tests: pgTAP (admin allowed; non-admin denied; cross-tenant denied; no-op/invalid transitions rejected; audit row written); vitest validation/contracts; e2e admin flow (create pending fixture user -> approve -> user sees `/app`; assign TA -> user can create an offering; revoke -> denied).
 - Exit: e2e proves pending user becomes usable and TA role can be granted/revoked; tests green; merged; cloud migration (if any) pushed.
 
-### W0-B - Terms management + offering staff management (Zohaib, D2, 1.0 VD)
+### W0-B - Terms management + read-only Course Staff display (Zohaib, D2, 1.0 VD)
 
-Why: Terms exist only from seed (`Fall 2026`), no UI to create `Spring 2027`; only the offering creator gets an `offering_staff` row, so co-TAs/teachers cannot be attached.
+Why: Terms exist only from seed (`Fall 2026`), no UI to create `Spring 2027`. Under the approved D1 extension (`plan-d1.md`), a Course has exactly one owner TA/Teacher and owner-created Sections; there is no `offering_staff` table and no co-TA add/remove workflow. W0-B therefore owns Terms admin work and only the read-only Course Staff display.
 
 Scope:
-- **Terms (admin):** new `/admin/terms` page + link in admin layout; list terms, create/edit (`name`, `starts_on`, `ends_on`, `publication_state`), validation (`starts_on < ends_on`, unique per tenant name if safe); platform-admin gated; audit. Terms feed the existing offering-create select (confirm the offering form's query includes created/published terms - align publication value semantics with what that query reads).
-- **Offering staff (staff):** section on `/app/offerings/[offeringId]` (staff only) listing staff (name/email/staff_role) and add-by-email + role (`teacher`/`ta`) + remove. Gated `academic.manage_offering` (RLS policy `offering_staff_manage` exists) + server checks; resolve profile within caller's university only; block duplicates; guard against removing the last staff row or yourself when sole staff; `staff_role` from the chosen role.
-- DB: additive migration only if needed for policies/unique index (e.g., unique `(offering_id, profile_id)` if no conflict; otherwise check in action). pgTAP + unit/e2e integration; registry delta if new RPCs.
-- Out: departments UI, section-level staff, bulk staff import.
-- Exit: Spring 2027 term creatable in UI; co-TA added and can open/manage the offering; tests green; merged + pushed.
+- **Terms (admin):** new `/admin/terms` page + link in admin layout; list terms, create/edit (`name`, `starts_on`, `ends_on`, `publication_state`), validation (`starts_on < ends_on`, unique per tenant name if safe); platform-admin gated; audit. Terms feed the direct Course-create form select (`/app/courses/new`; confirm the query includes created/published terms and align publication value semantics with what that query reads).
+- **Course Staff (staff, read-only):** panel on `/app/courses/[courseId]` listing the single owner TA/Teacher (name/email/role) and the Course's Sections. No add/remove/reassign controls; ownership changes happen only through the platform-admin audited `reassign_course_owner` RPC from `plan-d1.md`.
+- DB: no co-TA table, no `offering_staff` policy, no staff-add/remove RPCs. Add Terms migration/policy only if needed (Terms UI/policies); use the renamed `academic.manage_course` permission. pgTAP + unit/e2e integration; registry delta if new RPCs.
+- Out: departments UI, co-TA/co-teacher assignment, section-level staff, bulk staff import, catalog UI.
+- Exit: Spring 2027 term creatable in UI; Course Staff panel shows the owner TA + Sections read-only; all `offering`/co-TA references in the W0-B UI/docs are gone; tests green; merged + pushed.
 
 ### W1-A - Marks objections (Hassan, D3 + D5, 2.0 VD) - T-A008, features 4.1-4.3
 
@@ -146,7 +148,7 @@ Load: `docs/08-delivery/lane-a/tasks/t-a008-objections-and-atomic-mark-resolutio
 Scope:
 - Migration (lane `a_`): `objections`, `objection_messages` (docs schema; statuses CHECK `open|under_review|resolved|rejected` per registry; created_by etc.), indexes, touch triggers, RLS enabled+forced:
   - Student: select own objections/threads; insert objection only for own released mark(s) in an enrolled section; read own thread.
-  - Offering staff (staff row + `objection.manage_assigned` as appropriate): read/insert messages/update status for their offering's marks; assigned TA sees theirs; platform admin read.
+  - Course owner (`courses.owner_profile_id`, plus `objection.manage_assigned` as appropriate): read/insert messages/update status for their Course's marks; the sole owner TA sees their Course; platform admin read.
   - No cross-tenant access; students never see other students' objections.
 - RPCs (private + public wrappers per D-k, `search_path=''`, authz inside): `create_objection` (validates mark ownership + released visibility; reason length; optional attachment URL http/https; status `open`; audit optional), `add_objection_message` (participants only), `set_objection_status` (valid transitions; `objection.status.changed` audit), `change_mark_from_objection` (per docs function: locks mark, updates score, inserts `mark_history` old->new with reason + source `objection`, writes `audit_log mark.changed`, sets objection `resolved`; all in one transaction). List/detail read function(s) for staff inbox and student view (allowlisted payloads).
 - Contracts/actions: zod validation + typed server actions + stable error mapping.
@@ -165,7 +167,7 @@ Load: `docs/08-delivery/lane-a/tasks/t-a010-coursework-and-link-submissions.md`,
 
 Scope:
 - Migration (lane `a_`): `assignments` (offering_id, title, description_html, deadline timestamptz nullable, rubric), `assignment_guides` (assignment_id, body_html, publication_state), `submissions` (assignment_id, student_id, link_url, submitted_at server-set, is_late boolean, review_status, feedback), `course_info_pages` (offering_id, body_html, grading_policy). Tenant composite FKs, tenant-leading indexes, RLS enabled+forced, touch triggers. Add unique `(university_id, assignment_id, student_id)` for one submission per student (confirm docs intent; "submissions as gateway" allows resubmission -> implement as upsert on same row). Check constraints on review_status values (registry/lookup) and deadline index.
-- RLS: offering staff + `coursework.manage` manage assignments/guides/course info + read all submissions in their offering; enrolled students in the offering's sections read assignments/guides(published)/course info + own submission only; no cross-tenant.
+- RLS: Course owner + `coursework.manage` manage assignments/guides/course info + read all submissions in their Course; enrolled students in the Course's sections read assignments/guides(published)/course info + own submission only; no cross-tenant.
 - RPCs (private + wrappers): `submit_coursework_link` (validates enrollment, http/https URL, assignment belongs to enrolled offering, sets `submitted_at = now()`, computes `is_late` vs deadline server-side, upsert own submission, idempotent-ish), `review_submission` (staff of offering + `coursework.manage`: set review_status + feedback; audit/registry event if used), guide/course-info writes if not simple RLS. Staff writes via RLS or RPC - choose one consistent path and test it.
 - Contracts/actions: zod (URL, lengths, deadline conversions from Asia/Karachi inputs like existing date fields), error map.
 - UI (gated by existing `coursework.enabled` flag, default OFF):
@@ -209,19 +211,19 @@ Scope:
 
 ### W2-A - TA ads revenue share: visit counting + attribution, admin earnings/monthly close, TA earnings dashboard (Hassan, D11 + D13 half, 1.5 VD) - T-B005 + T-B006 core, features 10.7/10.8 (payouts 10.9 deferred)
 
-Load: `docs/08-delivery/lane-b/tasks/t-b005-visit-analytics-and-attribution.md`, `docs/08-delivery/lane-b/tasks/t-b006-revenue-allocation-and-payout-ledger.md` (core only), `docs/04-backend/analytics-and-revenue-engine.md`, `docs/03-database/{schema,rls,functions}/monetization.sql`, `docs/04-backend/api-contracts.md` (`POST /api/visits`, `close_revenue_month`), `docs/DECISIONS.md` D6/D14/D15/D16, `docs/10-ops/launch-checklist.md` (terms revenue disclosure), implemented schema `supabase/migrations/20261016200000_b_monetization_ads.sql`, flags/consent (`src/features/ads/consent.ts`), admin console patterns (`src/features/ads/admin/*`, `/admin` layout), and `offering_staff`.
+Load: `docs/08-delivery/lane-b/tasks/t-b005-visit-analytics-and-attribution.md`, `docs/08-delivery/lane-b/tasks/t-b006-revenue-allocation-and-payout-ledger.md` (core only), `docs/04-backend/analytics-and-revenue-engine.md`, `docs/03-database/{schema,rls,functions}/monetization.sql`, `docs/04-backend/api-contracts.md` (`POST /api/visits`, `close_revenue_month`), `docs/DECISIONS.md` D6/D14/D15/D16, `docs/10-ops/launch-checklist.md` (terms revenue disclosure), implemented schema `supabase/migrations/20261016200000_b_monetization_ads.sql`, flags/consent (`src/features/ads/consent.ts`), admin console patterns (`src/features/ads/admin/*`, `/admin` layout), and `courses.owner_profile_id` (single Course owner; replaces former `offering_staff`).
 
 Why: we want to expand to multiple TAs who each see how much they earned from their visits. The monetization tables and flags already exist but are schema-only; this package turns them on.
 
 Scope:
 - **Additive migration (lane `b_`; tables already exist):**
   - Earnings: additive FX/reason fields on `earnings_entries` (`fx_rate_to_pkr numeric`, `fx_rate_source text`, `pkr_amount_minor bigint`, `entry_type text default 'earning'` for signed adjustments, `reason text`), unique `(university_id, idempotency_key)`. Existing columns: `network_id`, `month`, `amount_minor`, `currency_code`, `statement_reference`.
-  - Attribution: seed a versioned default row in `attribution_rules` (version 1, effective_from migration date): authenticated offering/section pages -> `staff_pool` resolved server-side to that offering's `offering_staff` (equal split among staff for shared pages); every other page type -> `platform`. No public TA profiles exist yet (T-B007 post-release), so today's eligible TA traffic is offering/section page visits; document this and keep the rule version stored with aggregates.
+  - Attribution: seed a versioned default row in `attribution_rules` (version 1, effective_from migration date): authenticated Course/Section pages -> `staff_pool`, which under the single-owner Course model resolves server-side to that Course's `owner_profile_id`; every other page type -> `platform`. No public TA profiles exist yet (T-B007 post-release), so today's eligible TA traffic is Course/Section page visits; document this and keep the rule version stored with aggregates.
   - Visits: dedupe/rollup indexes on `page_visits_raw`/`page_visits_daily` supporting unique visits per `(university_id, visited_on, page_type, entity_type, entity_id, visitor_hash)` and monthly per-TA/offering rollups; add `rule_version`/`offering_id`/`ta_id` columns to `page_visits_daily` only if needed for allocation snapshots (keep additive).
   - Functions (private + public wrappers per D-k, `search_path=''`, server-side auth/tenant checks, narrow grants):
     - `record_visit` behind `POST /api/visits`: validates allowlisted page key + entity context; derives tenant/entity/staff from the authenticated session (never trusts client-supplied `ta_id`/`offering_id`); computes daily rotating salted hash (HMAC; raw IP never stored/persisted, UA only transient for bot filter; drops crawlers/no-JS/rate spikes; honors analytics consent); writes `page_visits_raw` with rule version; returns 204.
     - `rollup_page_visits` (admin or inside close, idempotent): raw -> `page_visits_daily` unique visits per page/entity/day; 90-day raw retention purge documented as ops (no cron this cycle).
-    - `close_revenue_month(p_university_id, p_month)` (registered name; requires `platform.manage_revenue`): sums month earnings converted to PKR minor using recorded FX (half-up rounding at minor unit) and reconciled to statement; selects applicable `revenue_share_models` version (percentage model only this cycle; seed default 50% = 5000 bps row per university; rate-per-thousand deferred); TA pool = bps of attributable net earnings; weights = eligible visits per TA from daily aggregates via `offering_staff`; allocate floor + remainder minor units to platform; insert immutable `revenue_allocations` rows (`profile_id` per TA, `ta_amount_minor`; platform row `profile_id NULL`) with `model_snapshot` + `input_snapshot` (earnings entries, FX, model, visit counts, rule version); exact sum equals source (test vector: 1,000,000 paisa; 50% pool; weights 60/40 -> TA1 300,000, TA2 200,000, platform 500,000); stable error if month already closed; no update/delete.
+    - `close_revenue_month(p_university_id, p_month)` (registered name; requires `platform.manage_revenue`): sums month earnings converted to PKR minor using recorded FX (half-up rounding at minor unit) and reconciled to statement; selects applicable `revenue_share_models` version (percentage model only this cycle; seed default 50% = 5000 bps row per university; rate-per-thousand deferred); TA pool = bps of attributable net earnings; weights = eligible visits per TA from daily aggregates resolved through the Course owner at attribution time (`courses.owner_profile_id`, never client-supplied); allocate floor + remainder minor units to platform; insert immutable `revenue_allocations` rows (`profile_id` per TA, `ta_amount_minor`; platform row `profile_id NULL`) with `model_snapshot` + `input_snapshot` (earnings entries, FX, model, visit counts, rule version); exact sum equals source (test vector: 1,000,000 paisa; 50% pool; weights 60/40 -> TA1 300,000, TA2 200,000, platform 500,000); stable error if month already closed; no update/delete.
     - `ta_earnings_summary` (list/detail RPC): caller's own rows only (profile from `auth.uid()`); returns own visit counts by month/offering/page type, model terms in effect, monthly allocations (`ta_amount_minor` + snapshot summary), payout-history empty state; no student/PII data.
   - RLS: tables stay platform-admin-only (`private.is_platform_admin()`); TA reads only via definer RPCs (no direct table grants/selects); `revenue_allocations` update/delete revoked (existing) + pgTAP proof; cross-tenant denied. Audit `revenue.month.closed` (registry delta first) and admin earnings/model mutations.
 - **Contracts/actions:** zod (allowlisted page keys, bigint-safe minor units as strings, currency, month, FX rate > 0, share_basis_points 0-10000, idempotency key, reason); `requireAdmin()` + `platform.manage_revenue` server-side; stable error map.
@@ -355,7 +357,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 - [ ] Local verification: clean `pnpm exec supabase db reset`; full pgTAP (`pnpm test:db`); full vitest (`pnpm test`); `pnpm typecheck`; `pnpm lint`; `pnpm build`; critical Playwright specs `--workers=1` (existing + new: admin activation, objections journey, coursework journey, calendar/ICS, revenue share journey; ads safety unchanged).
 - [ ] Cloud Supabase: `supabase migration list --linked` matches repo; backup exists; seed unchanged run; flags state verified (new features ON per section 7, ads ON, push/payouts OFF).
 - [ ] Render: latest `main` deployed; `/api/health` 200; sign-in with Google works; `/auth/*` has zero ad markup; `/app` ads still present as before; `/admin/revenue` + `/app/earnings` render ad-free per existing rules.
-- [ ] Production smoke with test student + two test TAs: admin approve membership + assign role; create/view Spring 2027 term; offering staff add/remove; raise objection + TA resolve; coursework assignment + student link submit + review; notification appears in inbox; calendar shows events + ICS URL returns valid calendar; visits recorded + admin enters a test earnings entry + closes a test month with reconciliation check; each TA sees only own visits/allocated amount on `/app/earnings`; test financial data removed/clearly marked per ops note; revenue flags activated only after Terms updated with 50% share/payout copy.
+- [ ] Production smoke with test student + two test TAs: admin approve membership + assign role; create/view Spring 2027 term; TA creates Course (auto owner) + Section; second TA cannot manage it; Course Staff shows owner + Sections read-only; raise objection + TA resolve; coursework assignment + student link submit + review; notification appears in inbox; calendar shows events + ICS URL returns valid calendar; visits recorded + admin enters a test earnings entry + closes a test month with reconciliation check; each TA sees only own visits/allocated amount on `/app/earnings`; test financial data removed/clearly marked per ops note; revenue flags activated only after Terms updated with 50% share/payout copy.
 - [ ] Guides/docs updated: README current status + phase log, USER_GUIDE_STUDENT/TA, TRACEABILITY, SYMBOL_REGISTRY deltas; release note with flag activation SQL and rollback plan.
 - [ ] Rollback path recorded: flags OFF (immediate) + `git revert` the merge commit(s); additive migrations can remain (no destructive rollback needed).
 - [ ] Handoff note posted: what shipped, how to operate (flag flips, term creation), known issues, who to call.
@@ -367,8 +369,8 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff note (Done / Next / Blockers) |
 |---|---|---|---|---|---|
-| 1 | Jan 1 | Hassan | W0-A Admin actions | Deployed; owner QA pending | Done: registry delta, migration + audited RPCs, actions/UI/i18n, vitest 24/24, pgTAP authored (56), cloud history reconciled (17 migrations) + W0-A migration pushed/verified, PR #37 merged (`63469bb`), Render redeployed + health 200; Next: owner prod smoke; Blockers: local Docker absent + GitHub Actions CI workflow disabled (pgTAP unexecuted), no physical cloud backup/PITR (local snapshot + rollback saved) |
-| 2 | Jan 2 | Zohaib | W0-B Terms + staff | ☐ | |
+| 1 | Jan 1 | Hassan | W0-A Admin actions + D1 Course model/rename extension | W0-A deployed; D1 extension in progress | Done: W0-A registry delta, migration + audited RPCs, actions/UI/i18n, vitest 24/24, pgTAP authored (56), cloud history reconciled (17 migrations) + W0-A migration pushed/verified, PR #37 merged (`63469bb`), Render redeployed + health 200; D1 extension plan saved (`plan-d1.md`), docs updates in progress; Next: finish docs, preflight/snapshot, migration + app rename + dual-role fixes; Blockers: local Docker absent + GitHub Actions CI workflow disabled (pgTAP unexecuted), no physical cloud backup/PITR (local snapshot + rollback saved for W0-A; fresh snapshot required before destructive Course rename) |
+| 2 | Jan 2 | Zohaib | W0-B Terms + read-only Course Staff | ☐ | |
 | 3 | Jan 3 | Hassan | W1-A Objections pt 1 | ☐ | |
 | 4 | Jan 4 | Zohaib | W1-B Coursework pt 1 | ☐ | |
 | 5 | Jan 5 | Hassan | W1-A Objections pt 2 | ☐ | |
@@ -389,7 +391,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 
 - Messaging (5.x / T-A009), booking swaps/waitlist/peer chat/reminders (T-A007), teacher/TA reviews (8.1-8.2, 9.x), chatbot (12.x), PWA push/offline (T-A012 push part), payout accounts/requests/approval/proof/status ledger (10.9 remainder of T-B006; `payouts.enabled` stays OFF), public calculators/SEO and sitemap/robots (11.3, 11.5 / T-B004 - displaced from this cycle), TA eligibility/tools (8.3-8.5 / T-B009 / T-B011), public course catalog/blog/guides (11.2), WhatsApp share (11.6), admin flags/audit/moderation UI (T-B008), mutual free/busy (7.2), course_meetings schedule.
 - Any change to ads flags/placements/networks/kill switches; disabling ads; new ad hosts.
-- Any destructive DB change, dashboard SQL, or direct production data edits beyond documented ops/seed.
+- Any destructive DB change, dashboard SQL, or direct production data edits beyond documented ops/seed, except the approved D1 extension Course model rename migration in `plan-d1.md` (preflight audit + fresh snapshot/rollback + coordinated maintenance window required).
 - Full re-architecture, ORM adoption, heavy new dependencies (only `resend` is added).
 
 ---
@@ -397,6 +399,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 ## 15. References
 
 - Product feature sketch: `docs/NOT_FOR_DEV/features.md`
+- D1 extension approved plan (Course/Section single-owner model + Offering -> Course rename): `plan-d1.md`
 - Decisions/registry/traceability: `docs/DECISIONS.md`, `docs/SYMBOL_REGISTRY.md`, `docs/TRACEABILITY.md`
 - Agent rules: `docs/09-ai-agent-setup/AGENTS.md`, `AGENTS.md` (root)
 - Living status + ops: `README.md` (hosting, cloud Supabase, watch list, phase log)

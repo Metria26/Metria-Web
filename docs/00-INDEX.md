@@ -21,7 +21,7 @@ Select one card from the dependency graph. Load exactly its context-pack paths, 
 The product is a multi-tenant academic evaluation/coursework platform with a public search and tools layer and authenticated student/TA layer. Ads are configured on both layers, except auth pages which have zero ad scripts. No university affiliation is implied. §15 migration/cleanup is excluded. Native apps and ML prediction are out of scope.
 
 ## Glossary
-TA = teaching assistant; offering = catalog course in a term; section = group within an offering; evaluation period = time window containing booking slots; lane = founder ownership area; RPC = Postgres function called through Supabase; DLQ = dead-letter queue; k = minimum group size before aggregate publication.
+TA = teaching assistant; Course = term-scoped offering owned by exactly one TA/Teacher (old `course_offerings`); Section = group within a Course created/managed by its owner; course catalog = legacy archived `course_catalog` hidden from the product flow; evaluation period = time window containing booking slots; lane = founder ownership area; RPC = Postgres function called through Supabase; DLQ = dead-letter queue; k = minimum group size before aggregate publication. The historical word "offering" in older docs maps to Course per `plan-d1.md`.
 
 ## Self-check
 - [x] Header and audience are stated.

@@ -18,6 +18,8 @@
 
 Use actual timestamp names `<UTC timestamp>_s|a|b_{{module}}_<slug>.sql`; one migration per PR. Announce table/contract changes in the shared channel before coding consumers. Rebase before merge; migration CI checks clean apply and pgTAP. Lane owner reviews own schema; other lane reviews shared boundaries. Rollback note is required in each migration. Expand/contract: add compatible nullable field/table, deploy dual-compatible code, backfill, verify, switch reads, then drop obsolete field in a later release. No production dashboard edits or destructive single-release rename/drop.
 
+**Approved exception - D1 extension Course model (2027-01-01, `plan-d1.md`, `docs/DECISIONS.md` ADR-014):** one coordinated migration + app deploy performs the Offering -> Course rename (`course_offerings` -> `courses`, old catalog -> `course_catalog`, `offering_staff` dropped, `offering_id` -> `course_id`, single `owner_profile_id` TA/Teacher, owner-only Section creation). Preconditions are mandatory: preflight data audit, fresh cloud snapshot + rollback SQL, short maintenance window, matching app deploy ready, and platform-admin guarded/audited ownership reassignment. Applied historical migrations are never edited.
+
 ## Self-check
 - [x] Header and audience are stated.
 - [x] Scope, tests, and operational constraints are present.

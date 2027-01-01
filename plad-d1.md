@@ -2,6 +2,7 @@
 
 > Execution plan for the D1 work package in `plan.md`. Branch: `feat/w0-a-admin-actions`.
 > Tracker: `PROGRESS.md` (must be maintained throughout).
+> Historical note (2027-01-01): W0-A is deployed; the subsequent approved D1 extension (Course/Section single-owner model, full Offering -> Course rename, W0-B revised to Terms + read-only Course Staff) lives in `plan-d1.md`.
 
 ## 0. Decisions locked
 

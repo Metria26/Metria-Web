@@ -6,6 +6,8 @@
 **Branch when planned:** `zohaib-dev` at `7f9da7a`  
 **Migration:** `supabase/migrations/20261024100000_a_student_visibility_and_safe_deletes.sql`
 
+> **Superseded (2027-01-01, D1 extension):** This historical plan proposed section-scoped staff via `offering_staff.section_id`. The approved Course model in `plan-d1.md` removes `offering_staff` entirely: a term-scoped Course has exactly one owner TA/Teacher, and the owner alone creates/manages all Sections under it. Use `courses.owner_profile_id` and the owner helpers in the 2027-01-01 D1 extension registry delta; do not add `offering_staff.section_id` or a co-TA model.
+
 ## Goals
 
 1. Students can see evaluation bookings for their own enrolled sections.

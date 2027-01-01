@@ -6,6 +6,8 @@
 
 # API Contracts
 
+> **D1 extension update (2027-01-01, approved in `plan-d1.md`):** historical "offering" names in this document map to **Course** after the rename. Authorization is Course ownership (`courses.owner_profile_id`, one TA/Teacher) plus the relevant global permission, not multi-staff offering membership. Rename request/response keys `offering_id` -> `course_id` / `offering_code` -> `course_code`; RPCs become `course_marksheet`, `course_analytics`, `delete_course`; permissions become `academic.manage_course` and `academic.view_course_analytics`; add audited platform-admin `reassign_course_owner`. See `docs/SYMBOL_REGISTRY.md` 2027-01-01 D1 extension delta.
+
 ## Boundary rules
 All route handlers/actions parse a Zod schema, require session where applicable, derive tenant from membership rather than trusting client input, verify permissions, use parameterized Supabase/RPC calls, return typed errors, and attach correlation ID. Never accept client-supplied `created_by`, admin role, payout amount, or tenant without validating against authenticated membership.
 
