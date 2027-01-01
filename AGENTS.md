@@ -23,3 +23,9 @@ This machine has limited RAM. Use as little memory as possible and run only what
 - Do not open a browser or run Playwright/Puppeteer/Cypress unless explicitly asked.
 - Prefer small, targeted changes over large refactors.
 - If a command is likely to use a lot of memory, ask before running it.
+
+## Progress Tracking
+
+- For active work packages, maintain `PROGRESS.md` at the repo root throughout the task.
+- Update it after every completed step: current step/status, checklist, files touched, commands/tests run, blockers, and the next step.
+- Keep the final 3-line handoff note (`Done / Next / Blockers`) current at the end of the task so work can resume without chat history.
