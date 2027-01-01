@@ -9,14 +9,14 @@
 - **Active day / package:** D1 (Fri Jan 1) — **W0-A** Admin membership activation + role assignment actions (Hassan, 1.0 VD)
 - **Detailed plan:** `plad-d1.md`
 - **Branch:** `feat/w0-a-admin-actions`
-- **Current step:** Steps 0–1 complete — next Step 2 (additive migration)
+- **Current step:** Steps 0–2 complete — next Step 3 (contracts, actions, loaders)
 - **Blockers:** none
 
 ## 15-day schedule tracker
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff / notes |
 |---|---|---|---|---|---|
-| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Steps 0–1 done (synced, registry delta); Step 2 migration next |
+| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Steps 0–2 done (synced, registry delta, migration); Step 3 TS/actions next |
 | 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff | Not started | |
 | 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 | Not started | |
 | 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 | Not started | |
@@ -39,7 +39,7 @@
 - [x] Setup: created branch `feat/w0-a-admin-actions`, saved plan `plad-d1.md`, created `PROGRESS.md`, added progress-tracking rule to root `AGENTS.md`
 - [x] Step 0: Sync with `origin/main` and confirm pre-flight assumptions
 - [x] Step 1: Registry delta in `docs/SYMBOL_REGISTRY.md` (commit)
-- [ ] Step 2: Additive migration `20270101000000_s_admin_membership_roles.sql` with 3 audited RPCs + wrappers/grants (commit)
+- [x] Step 2: Additive migration `20270101000000_s_admin_membership_roles.sql` with 3 audited RPCs + wrappers/grants (commit)
 - [ ] Step 3: `contracts.ts`, `actions.ts`, `data.ts` loaders (commit)
 - [ ] Step 4: Membership and roles UI + pages + `messages/en.json` (commit)
 - [ ] Step 5: Minimal tests — pgTAP `admin-management.rls.test.sql`, vitest `contracts.test.ts`, targeted eslint + tsc (commit)
@@ -49,17 +49,19 @@
 
 - Setup: `plad-d1.md`, `PROGRESS.md`, `AGENTS.md`
 - Step 1: `docs/SYMBOL_REGISTRY.md` (event name, functions list, new 2027-01-01 registry delta section)
+- Step 2: `supabase/migrations/20270101000000_s_admin_membership_roles.sql` (3 audited RPCs + public wrappers + grants)
 
 ### Commits (current package)
 
 - `2803aa7` chore: add W0-A D1 plan and progress tracking
 - `efebf12` docs: expand PROGRESS.md to track full 15-day plan
-- `docs(registry): add W0-A admin RPCs and membership audit event` (this edit)
+- `eb3f93f` docs(registry): add W0-A admin RPCs and membership audit event
+- `feat(db): add audited admin membership and role RPCs` (this edit)
 
 ### Commands / gates run (current package)
 
 - `git fetch origin` → `origin/main` at `2e3c87d`; branch 2 ahead / 0 behind; `git merge --ff-only origin/main` → already up to date (Step 0).
-- No tests run yet (docs only).
+- SQL runtime verification deferred to Step 5 pgTAP run (local stack not started yet; low-RAM rule).
 
 ## Blockers / open questions (global)
 
@@ -70,12 +72,12 @@
 
 ### D1 — Fri Jan 1 — W0-A (Hassan) — In progress
 
-- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols).
-- **Next:** Step 2 — add migration `20270101000000_s_admin_membership_roles.sql` with audited RPCs + wrappers/grants.
+- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols); Step 2 migration added with 3 audited RPCs, public wrappers and grants.
+- **Next:** Step 3 — `contracts.ts`, `actions.ts`, `data.ts` loaders.
 - **Blockers:** none.
 
 ## Overall handoff note
 
-- **Done:** Full 15-day tracker live; W0-A Steps 0–1 complete and committed.
-- **Next:** Step 2 migration for W0-A.
+- **Done:** Full 15-day tracker live; W0-A Steps 0–2 complete and committed.
+- **Next:** Step 3 TypeScript contracts/actions/loaders for W0-A.
 - **Blockers:** none yet.
