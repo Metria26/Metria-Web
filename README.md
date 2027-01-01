@@ -377,6 +377,12 @@ Pre-commit: husky + lint-staged (eslint --fix + prettier on staged `ts/tsx/mjs`;
 - **Untouched:** consent gating, `/api/ads/monetag-vignette`, path rules, unit tests, CSP entries and the `monetag` verification meta stay as-is; Adsterra units/popunder are unaffected.
 - **Re-enable:** uncomment the two imports, `consentPolicyVersion`, and the component render in `layout.tsx`. No DB, env or flag change required.
 
+### W0-A - Admin membership activation + role assignment (2027-01-01) - implemented; owner QA pending
+- **Backend:** additive migration `supabase/migrations/20270101000000_s_admin_membership_roles.sql` adds audited `SECURITY DEFINER` RPCs `private.set_membership_status`, `private.assign_role`, `private.revoke_role` + public invoker wrappers/grants (D-k). Platform-admin only (`private.is_platform_admin()`), tenant derived from the caller's profile, cross-tenant targets return `not_found`; writes `membership.status.changed` / `role.assignment.changed` audit rows and `role_assignment_history`; guards self-suspend, invalid transitions, duplicate active roles and already-revoked assignments.
+- **UI:** `/admin/memberships` approve/reactivate/suspend buttons and `/admin/roles` assign/revoke/reassign forms with error/success states (testids: `approve-member-button`, `reactivate-member-button`, `suspend-member-button`, `assign-role-form`, `assign-role-submit`, `revoke-role-button`, `assign-role-button`).
+- **Tests:** vitest `src/features/admin/management/contracts.test.ts` 24/24 passed; pgTAP `supabase/tests/admin-management.rls.test.sql` (56 assertions) authored and assertion-count checked — local run blocked by missing Docker/Podman, runs in CI (`supabase test db`) or owner environment; targeted eslint clean; `tsc --noEmit` clean for W0-A files (only pre-existing unrelated `exceljs`/`jszip` type errors remain locally).
+- **Owner next:** after cloud migration + Render deploy, verify pending signup → approve → user sees `/app`; suspend → access lost; reactivate → restored; assign TA → can manage offering; revoke → denied; duplicate assign shows error; audit rows exist.
+
 ## Post-MVP roadmap (moved from plan.md §9, 2026-10-19)
 
 > Ads without traffic earn ~nothing. The MVP is live and ads are active; take traffic cards next. This list is permanent here because `plan.md` is ephemeral.

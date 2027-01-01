@@ -9,14 +9,14 @@
 - **Active day / package:** D1 (Fri Jan 1) — **W0-A** Admin membership activation + role assignment actions (Hassan, 1.0 VD)
 - **Detailed plan:** `plad-d1.md`
 - **Branch:** `feat/w0-a-admin-actions`
-- **Current step:** Step 5 tests written (Vitest passed; pgTAP authored, blocked locally — no Docker) — ready for Step 6 / owner manual test before PR
-- **Blockers:** Local pgTAP cannot run (Docker/Podman not installed); needs CI or owner environment
+- **Current step:** Step 6 in progress — docs (`README.md`, `plan.md` tracker) updated; paused before opening PR to notify owner for manual test
+- **Blockers:** Local pgTAP cannot run (Docker/Podman not installed); needs CI or owner environment; owner cloud backup/pre-flight required before cloud migration push
 
 ## 15-day schedule tracker
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff / notes |
 |---|---|---|---|---|---|
-| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In progress | Steps 0–5 done (registry, migration, actions, UI, tests); pgTAP not run locally (no Docker); Step 6/PR next |
+| 1 | Fri Jan 1 | Hassan | W0-A Admin membership/role actions | In review | Steps 0–5 done; docs logged; awaiting owner manual-test go-ahead before PR/cloud push/merge; pgTAP pending CI (no local Docker) |
 | 2 | Sat Jan 2 | Zohaib | W0-B Terms + offering staff | Not started | |
 | 3 | Sun Jan 3 | Hassan | W1-A Objections pt 1 | Not started | |
 | 4 | Mon Jan 4 | Zohaib | W1-B Coursework pt 1 | Not started | |
@@ -43,7 +43,7 @@
 - [x] Step 3: `contracts.ts`, `actions.ts`, `data.ts` loaders (commit with Step 4)
 - [x] Step 4: Membership and roles UI + pages + `messages/en.json` (commit)
 - [x] Step 5: Minimal tests — pgTAP `admin-management.rls.test.sql`, vitest `contracts.test.ts`, targeted eslint + tsc (commit; pgTAP execution pending CI/owner — no Docker locally)
-- [ ] Step 6: Docs (`README.md`, `plan.md` tracker), PR/CI, cloud migration, merge/deploy, production smoke
+- [ ] Step 6: Docs (`README.md`, `plan.md` tracker) [done]; PR/CI, cloud migration, merge/deploy, production smoke [paused for owner manual test before PR]
 
 ### Files touched (current package)
 
@@ -52,6 +52,7 @@
 - Step 2: `supabase/migrations/20270101000000_s_admin_membership_roles.sql` (3 audited RPCs + public wrappers + grants)
 - Steps 3–4: `src/features/admin/management/{contracts.ts,actions.ts,data.ts}`, `ui/{memberships-admin-view.tsx,roles-admin-view.tsx}`, `src/app/(admin)/admin/memberships/page.tsx`, `messages/en.json`
 - Step 5: `src/features/admin/management/contracts.test.ts`, `supabase/tests/admin-management.rls.test.sql`
+- Step 6: `README.md` (phase log entry), `plan.md` (§13 D1 row `In review`), `PROGRESS.md`
 
 ### Commits (current package)
 
@@ -60,7 +61,8 @@
 - `eb3f93f` docs(registry): add W0-A admin RPCs and membership audit event
 - `b43064d` feat(db): add audited admin membership and role RPCs
 - `c80175c` feat(admin): wire membership and role management actions and UI
-- `test(admin): cover membership/role RPC guards and contracts` (this edit)
+- `a9c1879` test(admin): cover membership/role RPC guards and contracts
+- `docs: log W0-A admin actions` (this edit)
 
 ### Commands / gates run (current package)
 
@@ -80,12 +82,12 @@
 
 ### D1 — Fri Jan 1 — W0-A (Hassan) — In progress
 
-- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols); Step 2 migration added with 3 audited RPCs, public wrappers and grants; Steps 3–4 added contracts/actions/loaders, functional client views (approve/reactivate/suspend, assign/revoke/reassign), page prop, and i18n copy; Step 5 added Vitest contracts (24 passed), eslint/tsc checked, and 56-assertion pgTAP file `admin-management.rls.test.sql`.
-- **Next:** Step 6 — update docs/tracker, ask owner to test manually before opening PR to `main`; then cloud migration/merge/deploy/production smoke.
-- **Blockers:** Local pgTAP execution blocked (Docker/Podman absent); must run in CI or owner environment.
+- **Done:** Branch + full-plan tracker set up; `AGENTS.md` rule updated; Step 0 synced with `origin/main`; Step 1 registry delta added (`membership.status.changed`, 3 private/public RPCs, errors, TS symbols); Step 2 migration added with 3 audited RPCs, public wrappers and grants; Steps 3–4 added contracts/actions/loaders, functional client views (approve/reactivate/suspend, assign/revoke/reassign), page prop, and i18n copy; Step 5 added Vitest contracts (24 passed), eslint/tsc checked, and 56-assertion pgTAP file `admin-management.rls.test.sql`; Step 6 docs updated (`README.md` phase log, `plan.md` tracker row `In review`).
+- **Next:** Owner manual-test notification/go-ahead before PR → push branch + open PR → CI (incl. `supabase test db` pgTAP) → cloud migration push after backup/pre-flight → merge/deploy → production smoke.
+- **Blockers:** Local pgTAP execution blocked (Docker/Podman absent); must run in CI or owner environment; cloud migration push owner-gated after backup + `supabase migration list --linked` check.
 
 ## Overall handoff note
 
-- **Done:** Full 15-day tracker live; W0-A Steps 0–5 complete and committed (pgTAP authored, execution pending Docker/CI).
-- **Next:** Step 6 prep — owner manual test instruction before PR; then docs/PR/cloud push/deploy.
+- **Done:** Full 15-day tracker live; W0-A Steps 0–5 complete and committed; README/plan/PROGRESS docs updated and committed.
+- **Next:** Notify owner for manual test before opening PR; then PR/CI/cloud migration/merge/deploy.
 - **Blockers:** Local pgTAP not runnable without Docker; cloud migration needs owner backup/pre-flight before push.

@@ -367,7 +367,7 @@ Low-RAM reminders: start Docker/local Supabase only when needed; stop when done 
 
 | Day | Date (2027) | Owner | Work package | Status | Handoff note (Done / Next / Blockers) |
 |---|---|---|---|---|---|
-| 1 | Jan 1 | Hassan | W0-A Admin actions | ☐ | |
+| 1 | Jan 1 | Hassan | W0-A Admin actions | In review | Done: registry delta, migration + audited RPCs, actions/UI/i18n, vitest 24/24, pgTAP authored (56); Next: owner manual test, PR/CI, cloud push, merge/deploy; Blockers: local Docker absent (pgTAP CI), owner cloud backup/pre-flight |
 | 2 | Jan 2 | Zohaib | W0-B Terms + staff | ☐ | |
 | 3 | Jan 3 | Hassan | W1-A Objections pt 1 | ☐ | |
 | 4 | Jan 4 | Zohaib | W1-B Coursework pt 1 | ☐ | |
