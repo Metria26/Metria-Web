@@ -1,52 +1,152 @@
-export function MembershipsAdminView({ data }: { data: Record<string, unknown>[] }) {
+"use client";
+
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { formatDateTime } from "@/lib/time-format";
+import { setMembershipStatusAction } from "../actions";
+import type { ActionResult } from "../contracts";
+import type { MembershipRow, MembershipStatus } from "../data";
+
+const primaryButtonClass =
+  "inline-flex h-9 items-center rounded-lg bg-green-600 px-3 text-sm font-medium text-white transition-colors hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
+const dangerButtonClass =
+  "inline-flex h-9 items-center rounded-lg border border-destructive/40 bg-background px-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
+
+const statusBadgeClass: Record<MembershipStatus, string> = {
+  pending: "bg-yellow-100 text-yellow-800",
+  active: "bg-green-100 text-green-800",
+  suspended: "bg-red-100 text-red-800",
+};
+
+function MembershipActionForm({
+  membershipId,
+  status,
+  label,
+  testId,
+  tone = "primary",
+}: {
+  membershipId: string;
+  status: "active" | "suspended";
+  label: string;
+  testId: string;
+  tone?: "primary" | "danger";
+}) {
+  const t = useTranslations("AdminMemberships");
+  const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(
+    async (_prev, formData) => setMembershipStatusAction(formData),
+    null,
+  );
+
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="membershipId" value={membershipId} />
+      <input type="hidden" name="status" value={status} />
+      <button
+        type="submit"
+        disabled={pending}
+        className={tone === "danger" ? dangerButtonClass : primaryButtonClass}
+        data-testid={testId}
+      >
+        {pending ? t("actions.saving") : label}
+      </button>
+      {state && !state.ok && (
+        <p role="alert" data-testid={`${testId}-error`} className="text-xs text-destructive">
+          {t(`errors.${state.error}`)}
+        </p>
+      )}
+      {state?.ok && (
+        <p role="status" data-testid={`${testId}-success`} className="text-xs text-green-600">
+          {t("saved")}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function MembershipsAdminView({
+  data,
+  currentProfileId,
+}: {
+  data: MembershipRow[];
+  currentProfileId: string;
+}) {
+  const t = useTranslations("AdminMemberships");
+
   return (
     <div className="space-y-6" data-testid="memberships-admin-view">
-      <div className="rounded-lg border bg-card p-6 shadow-sm">
-        <h2 className="text-xl font-semibold">Memberships</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          View and manage university memberships. Click on a member to see details and
-          approve/reject their membership.
-        </p>
-        <div className="mt-4 space-y-2">
+      {data.length === 0 ? (
+        <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">{t("empty")}</p>
+      ) : (
+        <div className="space-y-2">
           {data.map((member) => {
-            const m = member as { id: string; email: string; status: string };
+            const isSelf = member.profileId === currentProfileId;
             return (
               <div
-                key={m.id}
-                className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50"
+                key={member.membershipId}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 transition-colors hover:bg-muted/50"
               >
-                <div className="flex-1">
-                  <h3 className="font-medium">{m.email}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Status:{" "}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate font-medium">{member.email}</h3>
                     <span
-                      className={`font-medium ${m.status === "active" ? "text-green-600" : "text-yellow-600"}`}
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass[member.status]}`}
+                      data-testid={`membership-status-${member.status}`}
                     >
-                      {m.status}
+                      {t(`status.${member.status}`)}
                     </span>
+                    {isSelf && (
+                      <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {t("you")}
+                      </span>
+                    )}
+                  </div>
+                  {member.displayName && member.displayName !== member.email && (
+                    <p className="text-sm text-muted-foreground">{member.displayName}</p>
+                  )}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("rolesLabel")}:{" "}
+                    {member.roles.length > 0 ? (
+                      <span className="font-medium text-foreground">{member.roles.join(", ")}</span>
+                    ) : (
+                      <span>{t("noRoles")}</span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("joinedAt")}: {formatDateTime(member.createdAt)}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  {m.status !== "active" && (
-                    <button
-                      className="inline-flex h-9 items-center rounded-lg bg-green-600 px-3 text-sm font-medium text-white transition-colors hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-ring"
-                      data-testid="approve-member-button"
-                    >
-                      Approve
-                    </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {member.status === "pending" && (
+                    <MembershipActionForm
+                      membershipId={member.membershipId}
+                      status="active"
+                      label={t("actions.approve")}
+                      testId="approve-member-button"
+                    />
                   )}
-                  <button
-                    className="inline-flex h-9 items-center rounded-lg border border-input bg-background px-3 text-sm font-medium ring-offset-background transition-all hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    data-testid="view-member-details-button"
-                  >
-                    View Details
-                  </button>
+                  {member.status === "suspended" && (
+                    <MembershipActionForm
+                      membershipId={member.membershipId}
+                      status="active"
+                      label={t("actions.reactivate")}
+                      testId="reactivate-member-button"
+                    />
+                  )}
+                  {member.status === "active" && !isSelf && (
+                    <MembershipActionForm
+                      membershipId={member.membershipId}
+                      status="suspended"
+                      label={t("actions.suspend")}
+                      testId="suspend-member-button"
+                      tone="danger"
+                    />
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
-      </div>
+      )}
     </div>
   );
 }
