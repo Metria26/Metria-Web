@@ -19,39 +19,35 @@ export const metadata: Metadata = {
 // Per-user, RLS-scoped data behind auth: request-time only.
 export const instant = false;
 
-export default async function MarksheetPage({
-  params,
-}: {
-  params: Promise<{ offeringId: string }>;
-}) {
-  const { offeringId } = await params;
+export default async function MarksheetPage({ params }: { params: Promise<{ courseId: string }> }) {
+  const { courseId } = await params;
   await connection();
   const t = await getTranslations("Marks.marksheet");
   const supabase = await createClient();
 
-  const { data: offeringRaw } = await supabase
-    .from("course_offerings")
-    .select("id, offering_code, courses ( code, title )")
-    .eq("id", offeringId)
+  const { data: courseRaw } = await supabase
+    .from("courses")
+    .select("id, code, title")
+    .eq("id", courseId)
     .maybeSingle();
-  const offering = offeringRaw as unknown as {
+  const course = courseRaw as unknown as {
     id: string;
-    offering_code: string;
-    courses: { code: string; title: string } | null;
+    code: string;
+    title: string;
   } | null;
-  if (!offering) {
+  if (!course) {
     return <UnderConstruction pageName="Marksheet" />;
   }
 
-  const { data, error } = await privateRpc(supabase).rpc("offering_marksheet", {
-    p_offering_id: offeringId,
+  const { data, error } = await privateRpc(supabase).rpc("course_marksheet", {
+    p_course_id: courseId,
   });
 
   if (error || data === null) {
     const notEnrolled = error?.message === "forbidden";
     return (
       <div className="flex flex-col gap-4">
-        <BackLink offeringId={offeringId} label={t("backToOffering")} />
+        <BackLink courseId={courseId} label={t("backToCourse")} />
         <EmptyState
           title={notEnrolled ? t("notEnrolledTitle") : t("errorTitle")}
           description={notEnrolled ? t("notEnrolledBody") : t("errorBody")}
@@ -64,7 +60,7 @@ export default async function MarksheetPage({
   if (!parsed.success) {
     return (
       <div className="flex flex-col gap-4">
-        <BackLink offeringId={offeringId} label={t("backToOffering")} />
+        <BackLink courseId={courseId} label={t("backToCourse")} />
         <EmptyState title={t("errorTitle")} description={t("errorBody")} />
       </div>
     );
@@ -100,8 +96,8 @@ export default async function MarksheetPage({
   // dark (defaults) revealValues is false and the page renders exactly as
   // before — children pass through untouched.
   const ads = await resolvePageAds({
-    pageType: "offering",
-    slotKeys: ["offering-inline"],
+    pageType: "course",
+    slotKeys: ["course-inline"],
     withSponsor: true,
     sensitive: true,
   });
@@ -109,16 +105,14 @@ export default async function MarksheetPage({
   return (
     <div className="flex flex-col gap-10">
       <div className="grid gap-1">
-        <BackLink offeringId={offeringId} label={t("backToOffering")} />
+        <BackLink courseId={courseId} label={t("backToCourse")} />
         <h1 className="text-2xl font-semibold tracking-tight" data-testid="marksheet-title">
-          {offering.courses
-            ? `${offering.courses.code} — ${offering.courses.title}`
-            : offering.offering_code}
+          {course.code} — {course.title}
         </h1>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
-      <AdSlot pageType="offering" slotKey="offering-inline" withSponsor />
+      <AdSlot pageType="course" slotKey="course-inline" withSponsor />
 
       <TapToReveal active={ads.revealValues} className="flex flex-col gap-10">
         <section className="flex flex-wrap items-stretch gap-3" aria-labelledby="overall-heading">
@@ -252,12 +246,12 @@ export default async function MarksheetPage({
   );
 }
 
-function BackLink({ offeringId, label }: { offeringId: string; label: string }) {
+function BackLink({ courseId, label }: { courseId: string; label: string }) {
   return (
     <Link
-      href={`/app/offerings/${offeringId}`}
+      href={`/app/courses/${courseId}`}
       className="text-sm text-muted-foreground hover:underline"
-      data-testid="back-to-offering"
+      data-testid="back-to-course"
     >
       ← {label}
     </Link>

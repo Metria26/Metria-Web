@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { StudentProjectGuide } from "@/features/projects/ui/student-guide";
 
 export const instant = false;
@@ -10,23 +11,21 @@ export default async function ProjectsLayout({ children }: { children: React.Rea
     data: { user },
   } = await supabase.auth.getUser();
   const { data: profile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
-  let isStaff = false;
-  if (profile) {
-    const { data: staffRows } = await supabase
-      .from("offering_staff")
-      .select("offering_id")
-      .eq("profile_id", profile.id)
-      .limit(1);
-    isStaff = (staffRows ?? []).length > 0;
-  }
+  const roles = profile
+    ? await loadViewerRoleInfo(supabase, profile.id, profile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
 
   return (
     <>
       {children}
-      {profile ? <StudentProjectGuide profileId={profile.id} autoOpen={!isStaff} /> : null}
+      {profile ? <StudentProjectGuide profileId={profile.id} autoOpen={roles.isStudent} /> : null}
     </>
   );
 }

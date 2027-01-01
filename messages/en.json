@@ -103,7 +103,7 @@
     "new": {
       "title": "New project dashboard",
       "subtitle": "Configure the submission form, deadlines and group rules.",
-      "noOfferings": "You are not staff on any course offering yet."
+      "noCourses": "You do not own any Course yet."
     },
     "manage": {
       "title": "Manage dashboard",
@@ -112,7 +112,6 @@
       "formSubtitle": "The dynamic form students fill in. Changes never corrupt earlier submissions — each submission keeps a snapshot."
     },
     "fields": {
-      "offering": "Course offering",
       "section": "Section",
       "title": "Title",
       "description": "Description",
@@ -128,7 +127,8 @@
       "allowProjectLinks": "Show Project Links section (Title / URL / Description)",
       "allowEditAfterSubmission": "Allow edits after submission",
       "allowMemberChangesAfterSubmission": "Allow member changes after submission",
-      "requireMemberChangeApproval": "Require TA approval for member changes"
+      "requireMemberChangeApproval": "Require TA approval for member changes",
+      "course": "Course"
     },
     "allSections": "All sections",
     "selectPlaceholder": "Select…",
@@ -377,7 +377,7 @@
       "prefixRequired": "Set a Group ID prefix on the dashboard first.",
       "duplicateGroupId": "That Group ID is already used (deleted IDs are never reused).",
       "studentNotFound": "A member’s registration number does not match any student record.",
-      "studentNotEnrolled": "A listed member is not enrolled in this course offering.",
+      "studentNotEnrolled": "A listed member is not enrolled in this Course.",
       "studentInGroup": "A listed member already belongs to another active group for this course.",
       "duplicateMember": "The same registration number appears twice.",
       "groupFull": "The group already has the maximum number of members.",
@@ -468,8 +468,8 @@
     "featureAnalytics": "Weighted totals and distribution insights, with small groups suppressed for privacy.",
     "stepsEyebrow": "How it works",
     "stepsTitle": "Three steps, one workspace",
-    "stepsBody": "Metria mirrors how a course actually runs — a term, a set of offerings, sections, assessments and the people enrolled in them.",
-    "stepOneTitle": "Open your offering",
+    "stepsBody": "Metria mirrors how a course actually runs — a term, a set of courses, sections, assessments and the people enrolled in them.",
+    "stepOneTitle": "Open your course",
     "stepOneBody": "Your enrolled course is the front door: marks, schedule and staff announcements in one view.",
     "stepTwoTitle": "Check marks and book a slot",
     "stepTwoBody": "Marks are entered once and flow everywhere. Evaluation bookings show live seats, so there is no guessing.",
@@ -518,7 +518,6 @@
     "body": "Your courses, marks and bookings will appear here once they are set up.",
     "emptyTitle": "Nothing here yet",
     "action": "Back to home",
-    "browseOfferings": "Browse offerings",
     "latestMarks": "Latest marks",
     "noMarks": "No released marks yet.",
     "announcements": "Announcements",
@@ -532,7 +531,6 @@
     "viewBookings": "Bookings",
     "pending": "Pending",
     "viewMarksheet": "Marksheet",
-    "viewOffering": "Open",
     "openAnnouncement": "Open announcement",
     "assessmentTypes": {
       "quiz": "Quiz",
@@ -540,7 +538,9 @@
       "assignment": "Assignment",
       "project": "Project",
       "other": "Other"
-    }
+    },
+    "browseCourses": "Browse Courses",
+    "viewCourse": "Open"
   },
   "Announcements": {
     "form": {
@@ -568,8 +568,8 @@
     "newPeriod": "New period",
     "view": "View",
     "backToList": "All bookings",
-    "notStaffTitle": "No offerings to manage",
-    "notStaffHint": "Period management is available to offering staff. Ask your course team for access.",
+    "notStaffTitle": "No courses to manage",
+    "notStaffHint": "Period management is available to the Course owner TA/Teacher.",
     "noPeriods": "No evaluation periods yet",
     "noPeriodsHint": "When a TA opens an evaluation period for your section, it appears here.",
     "slots": "Slots",
@@ -592,7 +592,6 @@
     "selectPlaceholder": "Select…",
     "sectionCode": "Section {code}",
     "fields": {
-      "offering": "Offering",
       "section": "Section",
       "periodTitle": "Title",
       "startsAt": "Starts",
@@ -603,7 +602,8 @@
       "evaluatorName": "Evaluator name",
       "evaluatorEmail": "Email (optional)",
       "evaluatorPhone": "Phone (optional)",
-      "evaluatorContactNote": "Contact note (optional)"
+      "evaluatorContactNote": "Contact note (optional)",
+      "course": "Course"
     },
     "actions": {
       "savePeriod": "Create period",
@@ -654,7 +654,7 @@
       "notAuthorized": "You do not have permission to do that.",
       "invalidInput": "Check the form values and try again.",
       "duplicate": "That period or slot already exists.",
-      "invalidReference": "The selected offering or section no longer exists.",
+      "invalidReference": "The selected course or section no longer exists.",
       "slotFull": "This slot is full. Pick another slot.",
       "alreadyBooked": "You already have a booking in this period.",
       "groupAlreadyBooked": "Your group already has a booking in this period.",
@@ -879,132 +879,6 @@
     "max": "Highest",
     "bySection": "By section"
   },
-  "Offerings": {
-    "title": "Offerings",
-    "newOffering": "New offering",
-    "newOfferingHint": "Create a course once, then open it in a term as an offering.",
-    "backToList": "All offerings",
-    "enterMarks": "Enter marks",
-    "viewMarksheet": "View marksheet",
-    "saving": "Saving…",
-    "selectPlaceholder": "Select…",
-    "capacityLabel": "Capacity {count}",
-    "capacityUnlimited": "No capacity set",
-    "unknownStudent": "Student",
-    "enrollmentNeedsSection": "Add a section first to enroll students.",
-    "offeringNeedsCourseTerm": "Create at least one course and one term before opening an offering.",
-    "sections": {
-      "createCourse": "Create course",
-      "createOffering": "Create offering",
-      "sections": "Sections",
-      "assessments": "Assessments",
-      "announcements": "Announcements",
-      "analytics": "Class analytics",
-      "students": "Students"
-    },
-    "fields": {
-      "code": "Course code",
-      "title": "Title",
-      "description": "Description",
-      "department": "Department",
-      "course": "Course",
-      "term": "Term",
-      "offeringCode": "Offering code",
-      "sectionCode": "Section code",
-      "capacity": "Capacity",
-      "assessmentType": "Type",
-      "total": "Total marks",
-      "weight": "Weight (%)",
-      "section": "Section",
-      "studentEmail": "Student email"
-    },
-    "assessmentTypes": {
-      "quiz": "Quiz",
-      "exam": "Exam",
-      "assignment": "Assignment",
-      "project": "Project",
-      "other": "Other"
-    },
-    "actions": {
-      "saveCourse": "Save course",
-      "saveOffering": "Save offering",
-      "saveSection": "Save section",
-      "saveAssessment": "Save assessment",
-      "enrollStudent": "Enroll student",
-      "deleteSection": "Delete section",
-      "deleteAssessment": "Delete assessment",
-      "deleteAnnouncement": "Delete announcement",
-      "removeStudent": "Remove student",
-      "deleteOffering": "Delete offering"
-    },
-    "confirm": {
-      "deleteSection": "Deleting section {code} also removes {counts}.",
-      "deleteAssessment": "Deleting \"{title}\" also removes {counts}. Released marks are destroyed and cannot be recovered.",
-      "deleteAnnouncement": "Delete \"{title}\"? Students and staff will no longer see it.",
-      "removeStudent": "Remove {name} from section {section}? Their marks for this section's assessments stay attached to the assessment, not the removed enrollment.",
-      "deleteOffering": "Delete offering {code}? Every section, roster, announcement, assessment and evaluation window under it is removed.",
-      "sectionCounts": "{enrollments} enrollments, {assessments} assessments, {periods, plural, =1 {1 period} other {# periods}} with {slots} slots and {bookings} bookings",
-      "assessmentCounts": "{marks, plural, =0 {no marks} =1 {1 mark} other {# marks}} ({releasedMarks} released)"
-    },
-    "studentsCountOnly": "{count, plural, =1 {1 student is enrolled.} other {# students are enrolled.}}",
-    "empty": {
-      "title": "No offerings yet",
-      "body": "Offerings appear here once a course is opened in a term.",
-      "sectionsTitle": "No sections yet",
-      "sectionsBody": "Add a section so students can be enrolled.",
-      "assessmentsTitle": "No assessments yet",
-      "assessmentsBody": "Add quizzes, exams or assignments with marks and weight.",
-      "studentsTitle": "No students enrolled",
-      "studentsBody": "Enroll a student by their university email.",
-      "announcementsTitle": "No announcements yet",
-      "announcementsBody": "Post an update for a section so enrolled students see it on their dashboard."
-    },
-    "errors": {
-      "notAuthorized": "You do not have permission to do this.",
-      "invalidInput": "Some fields are invalid. Check the values and try again.",
-      "duplicate": "That already exists. Use a different code or value.",
-      "invalidReference": "One of the selected items no longer exists.",
-      "studentNotFound": "No student with that email was found in your university.",
-      "alreadyEnrolled": "That student is already enrolled in this section.",
-      "generic": "Something went wrong. Please try again."
-    },
-    "enrollImport": {
-      "title": "Import students from CSV",
-      "help": "One column of roll numbers (e.g. 24L-0612) or university emails. Student emails are generated automatically.",
-      "section": "Section",
-      "chooseFile": "Choose CSV file",
-      "fileLoaded": "{name} — {count} rows",
-      "validSummary": "{valid} ready · {duplicates} duplicates · {invalid} not recognised",
-      "invalidTitle": "These rows will be skipped:",
-      "invalidHint": "Use a roll number like 24L-0612 or a full university email.",
-      "submit": "Enroll students",
-      "submitting": "Enrolling…",
-      "startOver": "Start over",
-      "resultTitle": "Import complete",
-      "resultEnrolled": "Enrolled now",
-      "resultAlready": "Already enrolled",
-      "resultPending": "Pending sign-in",
-      "resultDuplicates": "Duplicates",
-      "resultInvalid": "Invalid rows",
-      "pendingHint": "Students who have not signed in yet are enrolled automatically on their first sign-in.",
-      "pendingTitle": "Pending (awaiting first sign-in)",
-      "pendingHintList": "These students are enrolled automatically when they first sign in.",
-      "remove": "Remove",
-      "fileErrors": {
-        "tooLarge": "That file is too large. Keep it under 2 MB.",
-        "emptyFile": "No roll numbers were found. Use a single-column CSV.",
-        "tooManyRows": "Too many rows. Import at most 1000 students at a time.",
-        "parseError": "The file could not be read. Save it as CSV and try again."
-      },
-      "errors": {
-        "notAuthorized": "You do not have permission to import students.",
-        "invalidInput": "The import data is invalid. Check the file and try again.",
-        "duplicate": "That entry already exists.",
-        "invalidReference": "The selected section no longer exists.",
-        "generic": "Something went wrong. Please try again."
-      }
-    }
-  },
   "States": {
     "error": {
       "title": "Something went wrong",
@@ -1036,13 +910,12 @@
         "signedOutTitle": "Sign in to continue",
         "signedOutBody": "Marks are shown for your signed-in account only.",
         "staffTitle": "No teaching assignments",
-        "staffBody": "Offerings you staff will list their assessments here.",
+        "staffBody": "courses you staff will list their assessments here.",
         "studentTitle": "No marks yet",
         "studentBody": "Your marksheets appear here once scores are released."
       }
     },
     "entry": {
-      "backToOffering": "Back to offering",
       "meta": "{type} · {total} points · {weight}% weight",
       "types": {
         "quiz": "Quiz",
@@ -1052,7 +925,7 @@
         "other": "Other"
       },
       "listTitle": "Students",
-      "noStudents": "No students are enrolled in this offering yet.",
+      "noStudents": "No students are enrolled in this course yet.",
       "sectionHeading": "Section {code}",
       "studentsCount": "{count} students",
       "noStudentsSection": "No students are enrolled in this section yet.",
@@ -1065,7 +938,7 @@
       "saving": "Saving…",
       "importSection": "Import from CSV",
       "notStaffedTitle": "Marks entry unavailable",
-      "notStaffedBody": "You are not staffed on this offering. Ask a teacher to add you.",
+      "notStaffedBody": "You are not the owner of this Course. Only its owner TA/Teacher can manage marks.",
       "release": {
         "title": "Visibility to students",
         "releasedBody": "Released — students can see their scores for this assessment.",
@@ -1078,10 +951,11 @@
         "notAuthorized": "You do not have permission to record marks.",
         "invalidInput": "Some values are invalid. Check the score and try again.",
         "scoreTooHigh": "The score cannot be higher than the assessment total.",
-        "notEnrolled": "That student is not enrolled in this offering.",
+        "notEnrolled": "That student is not enrolled in this Course.",
         "duplicate": "A mark for that student already exists.",
         "generic": "Something went wrong. Please try again."
-      }
+      },
+      "backToCourse": "Back to Course"
     },
     "import": {
       "title": "Import marks from CSV",
@@ -1114,7 +988,7 @@
         "score_out_of_range": "Score is above the assessment total",
         "duplicate_email": "Email appears more than once in the file",
         "student_not_found": "No student with that email in your university",
-        "not_enrolled": "Student is not enrolled in this offering",
+        "not_enrolled": "Student is not enrolled in this Course",
         "exists": "Mark already exists",
         "not_found": "Student could not be resolved",
         "duplicate": "Duplicate row",
@@ -1140,8 +1014,7 @@
       }
     },
     "marksheet": {
-      "backToOffering": "Back to offering",
-      "subtitle": "Your released scores for this offering.",
+      "subtitle": "Your released scores for this course.",
       "overall": "Overall",
       "gradedWeight": "of {weight}% graded",
       "gradeLabel": "Grade",
@@ -1164,7 +1037,8 @@
       "errorTitle": "Marksheet unavailable",
       "errorBody": "The marksheet could not be loaded. Please retry.",
       "notEnrolledTitle": "Marksheet unavailable",
-      "notEnrolledBody": "You are not enrolled in this offering, so no marksheet exists for you."
+      "notEnrolledBody": "You are not enrolled in this course, so no marksheet exists for you.",
+      "backToCourse": "Back to Course"
     }
   },
   "Ads": {
@@ -1426,6 +1300,136 @@
       "notActive": "That assignment is already revoked.",
       "serviceUnavailable": "Admin actions are unavailable right now. Try again shortly.",
       "generic": "Something went wrong. Try again."
+    }
+  },
+  "Courses": {
+    "title": "Courses",
+    "backToList": "All courses",
+    "enterMarks": "Enter marks",
+    "viewMarksheet": "View marksheet",
+    "saving": "Saving…",
+    "selectPlaceholder": "Select…",
+    "capacityLabel": "Capacity {count}",
+    "capacityUnlimited": "No capacity set",
+    "unknownStudent": "Student",
+    "enrollmentNeedsSection": "Add a section first to enroll students.",
+    "sections": {
+      "createCourse": "Course details",
+      "sections": "Sections",
+      "assessments": "Assessments",
+      "announcements": "Announcements",
+      "analytics": "Class analytics",
+      "students": "Students"
+    },
+    "fields": {
+      "code": "Course code",
+      "title": "Title",
+      "description": "Description",
+      "department": "Department",
+      "term": "Term",
+      "sectionCode": "Section code",
+      "capacity": "Capacity",
+      "assessmentType": "Type",
+      "total": "Total marks",
+      "weight": "Weight (%)",
+      "section": "Section",
+      "studentEmail": "Student email",
+      "courseCode": "Course code"
+    },
+    "assessmentTypes": {
+      "quiz": "Quiz",
+      "exam": "Exam",
+      "assignment": "Assignment",
+      "project": "Project",
+      "other": "Other"
+    },
+    "actions": {
+      "saveCourse": "Save Course",
+      "saveSection": "Save section",
+      "saveAssessment": "Save assessment",
+      "enrollStudent": "Enroll student",
+      "deleteSection": "Delete section",
+      "deleteAssessment": "Delete assessment",
+      "deleteAnnouncement": "Delete announcement",
+      "removeStudent": "Remove student",
+      "deleteCourse": "Delete course"
+    },
+    "confirm": {
+      "deleteSection": "Deleting section {code} also removes {counts}.",
+      "deleteAssessment": "Deleting \"{title}\" also removes {counts}. Released marks are destroyed and cannot be recovered.",
+      "deleteAnnouncement": "Delete \"{title}\"? Students and staff will no longer see it.",
+      "removeStudent": "Remove {name} from section {section}? Their marks for this section's assessments stay attached to the assessment, not the removed enrollment.",
+      "sectionCounts": "{enrollments} enrollments, {assessments} assessments, {periods, plural, =1 {1 period} other {# periods}} with {slots} slots and {bookings} bookings",
+      "assessmentCounts": "{marks, plural, =0 {no marks} =1 {1 mark} other {# marks}} ({releasedMarks} released)",
+      "deleteCourse": "Delete Course {code}? Every Section, roster, announcement, assessment and evaluation window under it is removed."
+    },
+    "studentsCountOnly": "{count, plural, =1 {1 student is enrolled.} other {# students are enrolled.}}",
+    "empty": {
+      "title": "No courses yet",
+      "body": "Courses appear here once you create one or are enrolled in a Section.",
+      "sectionsTitle": "No sections yet",
+      "sectionsBody": "Add a section so students can be enrolled.",
+      "assessmentsTitle": "No assessments yet",
+      "assessmentsBody": "Add quizzes, exams or assignments with marks and weight.",
+      "studentsTitle": "No students enrolled",
+      "studentsBody": "Enroll a student by their university email.",
+      "announcementsTitle": "No announcements yet",
+      "announcementsBody": "Post an update for a section so enrolled students see it on their dashboard."
+    },
+    "errors": {
+      "notAuthorized": "You do not have permission to do this.",
+      "invalidInput": "Some fields are invalid. Check the values and try again.",
+      "duplicate": "That already exists. Use a different code or value.",
+      "invalidReference": "One of the selected items no longer exists.",
+      "studentNotFound": "No student with that email was found in your university.",
+      "alreadyEnrolled": "That student is already enrolled in this section.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "enrollImport": {
+      "title": "Import students from CSV",
+      "help": "One column of roll numbers (e.g. 24L-0612) or university emails. Student emails are generated automatically.",
+      "section": "Section",
+      "chooseFile": "Choose CSV file",
+      "fileLoaded": "{name} — {count} rows",
+      "validSummary": "{valid} ready · {duplicates} duplicates · {invalid} not recognised",
+      "invalidTitle": "These rows will be skipped:",
+      "invalidHint": "Use a roll number like 24L-0612 or a full university email.",
+      "submit": "Enroll students",
+      "submitting": "Enrolling…",
+      "startOver": "Start over",
+      "resultTitle": "Import complete",
+      "resultEnrolled": "Enrolled now",
+      "resultAlready": "Already enrolled",
+      "resultPending": "Pending sign-in",
+      "resultDuplicates": "Duplicates",
+      "resultInvalid": "Invalid rows",
+      "pendingHint": "Students who have not signed in yet are enrolled automatically on their first sign-in.",
+      "pendingTitle": "Pending (awaiting first sign-in)",
+      "pendingHintList": "These students are enrolled automatically when they first sign in.",
+      "remove": "Remove",
+      "fileErrors": {
+        "tooLarge": "That file is too large. Keep it under 2 MB.",
+        "emptyFile": "No roll numbers were found. Use a single-column CSV.",
+        "tooManyRows": "Too many rows. Import at most 1000 students at a time.",
+        "parseError": "The file could not be read. Save it as CSV and try again."
+      },
+      "errors": {
+        "notAuthorized": "You do not have permission to import students.",
+        "invalidInput": "The import data is invalid. Check the file and try again.",
+        "duplicate": "That entry already exists.",
+        "invalidReference": "The selected section no longer exists.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "newCourse": "New Course",
+    "newCourseHint": "Create a Course for a term, then add its Sections.",
+    "courseNeedsTerm": "Create at least one term before creating a Course.",
+    "staffPanel": {
+      "title": "Course Staff",
+      "ownerLabel": "Owner TA/Teacher",
+      "sectionsLabel": "Sections",
+      "readOnlyHint": "Read-only: each Course has exactly one owner TA/Teacher.",
+      "noOwner": "Owner not set"
     }
   }
 }

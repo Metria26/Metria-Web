@@ -103,7 +103,7 @@ export default async function BookingPeriodPage({
             </Link>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                {period.course_code} · {period.offering_code}
+                {period.course_code} · {period.course_title}
               </span>
               <span className="inline-flex items-center rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 {t("sectionCode", { code: period.section_code })}

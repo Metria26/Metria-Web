@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { compareStudentsByEmail } from "@/lib/student-sort";
 import { ImportPanel } from "@/features/marks/ui/import-panel";
 import { MarksEntry, type MarkEntryGroup } from "@/features/marks/ui/marks-entry";
@@ -32,32 +33,42 @@ export default async function MarksEntryPage({
 
   const { data: assessment } = await supabase
     .from("assessments")
-    .select("id, title, assessment_type, total, weight, visibility, offering_id, section_id")
+    .select("id, title, assessment_type, total, weight, visibility, course_id, section_id")
     .eq("id", assessmentId)
     .maybeSingle();
   if (!assessment || !user) notFound();
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id")
+    .select("id, university_id")
     .eq("auth_user_id", user.id)
     .maybeSingle();
 
-  // Staff gate: offering_staff rows are manage-readable, so a non-staff member
-  // (or student) resolves zero rows and gets the friendly empty state while
-  // RLS still fails closed on every write (R10).
-  const { data: staffRow } = profile
+  // Owner gate: only the Course owner TA/Teacher (plus platform-admin
+  // break-glass) may manage marks; RLS fails closed on every write too.
+  const roles = profile
+    ? await loadViewerRoleInfo(supabase, profile.id, profile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
+  const { data: courseRow } = await supabase
+    .from("courses")
+    .select("owner_profile_id")
+    .eq("id", assessment.course_id)
+    .maybeSingle();
+  const { data: adminRow } = profile
     ? await supabase
-        .from("offering_staff")
+        .from("platform_admins")
         .select("id")
-        .eq("offering_id", assessment.offering_id)
         .eq("profile_id", profile.id)
+        .is("revoked_at", null)
         .maybeSingle()
     : { data: null };
-  if (!profile || !staffRow) {
+  const viewerIsStaff =
+    !!adminRow ||
+    (!!profile && !!courseRow && profile.id === courseRow.owner_profile_id && roles.canTeach);
+  if (!profile || !viewerIsStaff) {
     return (
       <div className="flex flex-col gap-4">
-        <BackToOffering offeringId={assessment.offering_id} label={t("backToOffering")} />
+        <BackToCourse courseId={assessment.course_id} label={t("backToCourse")} />
         <EmptyState title={t("notStaffedTitle")} description={t("notStaffedBody")} />
       </div>
     );
@@ -76,7 +87,7 @@ export default async function MarksEntryPage({
     : await supabase
         .from("sections")
         .select("id, section_code")
-        .eq("offering_id", assessment.offering_id)
+        .eq("course_id", assessment.course_id)
         .order("section_code");
   const scopedSections = (sectionsData ?? []) as { id: string; section_code: string }[];
   const scopedSectionIds = scopedSections.map((section) => section.id);
@@ -135,7 +146,7 @@ export default async function MarksEntryPage({
   return (
     <div className="flex flex-col gap-10">
       <div className="grid gap-1">
-        <BackToOffering offeringId={assessment.offering_id} label={t("backToOffering")} />
+        <BackToCourse courseId={assessment.course_id} label={t("backToCourse")} />
         <h1 className="text-2xl font-semibold tracking-tight" data-testid="entry-title">
           {assessment.title}
         </h1>
@@ -174,12 +185,12 @@ export default async function MarksEntryPage({
   );
 }
 
-function BackToOffering({ offeringId, label }: { offeringId: string; label: string }) {
+function BackToCourse({ courseId, label }: { courseId: string; label: string }) {
   return (
     <Link
-      href={`/app/offerings/${offeringId}`}
+      href={`/app/courses/${courseId}`}
       className="text-sm text-muted-foreground hover:underline"
-      data-testid="back-to-offering"
+      data-testid="back-to-course"
     >
       ← {label}
     </Link>

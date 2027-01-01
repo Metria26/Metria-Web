@@ -4,19 +4,20 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 
 export const metadata: Metadata = {
   title: "Marks",
 };
 
-// Per-user, RLS-scoped data behind auth: request-time only (same rationale as
-// the (app) layout's instant=false).
+// Per-user, RLS-scoped data behind auth: request-time only.
 export const instant = false;
 
-type OfferingRow = {
+type CourseRow = {
   id: string;
-  offering_code: string;
-  courses: { code: string; title: string } | null;
+  code: string;
+  title: string;
+  owner_profile_id: string;
 };
 
 export default async function MarksHubPage() {
@@ -30,7 +31,7 @@ export default async function MarksHubPage() {
   const { data: profile } = user
     ? await supabase
         .from("profiles")
-        .select("id, display_name")
+        .select("id, display_name, university_id")
         .eq("auth_user_id", user.id)
         .maybeSingle()
     : { data: null };
@@ -39,47 +40,56 @@ export default async function MarksHubPage() {
     return <EmptyState title={t("empty.signedOutTitle")} description={t("empty.signedOutBody")} />;
   }
 
-  // --- Staffed offerings: creator/assignee rows via offering_staff (manage read).
-  const { data: staffRows } = await supabase
-    .from("offering_staff")
-    .select("offering_id")
-    .eq("profile_id", profile.id);
-  const staffOfferingIds = [...new Set((staffRows ?? []).map((row) => row.offering_id))];
+  const roles = await loadViewerRoleInfo(supabase, profile.id, profile.university_id);
+  const { data: adminRow } = await supabase
+    .from("platform_admins")
+    .select("id")
+    .eq("profile_id", profile.id)
+    .is("revoked_at", null)
+    .maybeSingle();
+  const isAdmin = !!adminRow;
 
-  const [offeringsRes, assessmentsRes, sectionsRes] = await Promise.all([
-    staffOfferingIds.length > 0
-      ? supabase
-          .from("course_offerings")
-          .select("id, offering_code, courses ( code, title )")
-          .in("id", staffOfferingIds)
-      : Promise.resolve({ data: [] as OfferingRow[] }),
-    staffOfferingIds.length > 0
+  // --- Owned Courses (single owner) + admin break-glass all tenant Courses.
+  const { data: allCoursesRes } = await supabase
+    .from("courses")
+    .select("id, code, title, owner_profile_id")
+    .order("created_at", { ascending: false });
+  const allCourses = (allCoursesRes.data ?? []) as CourseRow[];
+  const ownedCourses = isAdmin
+    ? allCourses
+    : roles.canTeach
+      ? allCourses.filter((course) => course.owner_profile_id === profile.id)
+      : [];
+  const ownedCourseIds = ownedCourses.map((course) => course.id);
+
+  const [assessmentsRes, sectionsRes] = await Promise.all([
+    ownedCourseIds.length > 0
       ? supabase
           .from("assessments")
-          .select("id, title, offering_id, assessment_type, section_id")
-          .in("offering_id", staffOfferingIds)
+          .select("id, title, course_id, assessment_type, section_id")
+          .in("course_id", ownedCourseIds)
           .order("created_at")
       : Promise.resolve({
           data: [] as {
             id: string;
             title: string;
-            offering_id: string;
+            course_id: string;
             section_id: string | null;
           }[],
         }),
-    staffOfferingIds.length > 0
+    ownedCourseIds.length > 0
       ? supabase
           .from("sections")
           .select("id, section_code")
-          .in("offering_id", staffOfferingIds)
+          .in("course_id", ownedCourseIds)
           .order("section_code")
       : Promise.resolve({ data: [] as { id: string; section_code: string }[] }),
   ]);
-  const offerings = (offeringsRes.data ?? []) as OfferingRow[];
+
   const staffAssessments = (assessmentsRes.data ?? []) as {
     id: string;
     title: string;
-    offering_id: string;
+    course_id: string;
     section_id: string | null;
   }[];
   const sectionCodeById = new Map(
@@ -92,38 +102,32 @@ export default async function MarksHubPage() {
   // --- Own marks (student read policy: released assessments, own rows only).
   const { data: ownMarks } = await supabase
     .from("marks")
-    .select(
-      "score, status, assessments ( id, title, offering_id, course_offerings ( id, offering_code, courses ( code, title ) ) )",
-    )
+    .select("score, status, assessments ( id, title, course_id, courses ( id, code, title ) )")
     .eq("student_id", profile.id);
 
   const marksheetCards = new Map<
     string,
-    { offeringId: string; label: string; graded: number; pending: number }
+    { courseId: string; label: string; graded: number; pending: number }
   >();
   for (const row of ownMarks ?? []) {
     const assessment = row.assessments as unknown as {
       id: string;
       title: string;
-      offering_id: string;
-      course_offerings: OfferingRow | null;
+      course_id: string;
+      courses: CourseRow | null;
     } | null;
     if (!assessment) continue;
-    const offering = assessment.course_offerings;
-    const label = offering
-      ? offering.courses
-        ? `${offering.courses.code} — ${offering.courses.title}`
-        : offering.offering_code
-      : assessment.title;
-    const entry = marksheetCards.get(assessment.offering_id) ?? {
-      offeringId: assessment.offering_id,
+    const course = assessment.courses;
+    const label = course ? `${course.code} — ${course.title}` : assessment.title;
+    const entry = marksheetCards.get(assessment.course_id) ?? {
+      courseId: assessment.course_id,
       label,
       graded: 0,
       pending: 0,
     };
     if (row.score === null) entry.pending += 1;
     else entry.graded += 1;
-    marksheetCards.set(assessment.offering_id, entry);
+    marksheetCards.set(assessment.course_id, entry);
   }
 
   return (
@@ -139,24 +143,22 @@ export default async function MarksHubPage() {
         <h2 id="teaching-heading" className="text-lg font-semibold">
           {t("teaching")}
         </h2>
-        {staffOfferingIds.length === 0 || offerings.length === 0 ? (
+        {ownedCourses.length === 0 ? (
           <EmptyState title={t("empty.staffTitle")} description={t("empty.staffBody")} />
         ) : (
           <ul className="grid gap-3" data-testid="hub-teaching-list">
-            {offerings.map((offering) => {
+            {ownedCourses.map((course) => {
               const assessments = staffAssessments.filter(
-                (assessment) => assessment.offering_id === offering.id,
+                (assessment) => assessment.course_id === course.id,
               );
               return (
                 <li
-                  key={offering.id}
+                  key={course.id}
                   className="grid gap-2 rounded-lg border bg-card p-4"
-                  data-testid="hub-offering-card"
+                  data-testid="hub-course-card"
                 >
                   <span className="font-medium">
-                    {offering.courses
-                      ? `${offering.courses.code} — ${offering.courses.title}`
-                      : offering.offering_code}
+                    {course.code} — {course.title}
                   </span>
                   {assessments.length === 0 ? (
                     <span className="text-sm text-muted-foreground">{t("noAssessments")}</span>
@@ -205,7 +207,7 @@ export default async function MarksHubPage() {
           <ul className="grid gap-2" data-testid="hub-marksheet-list">
             {[...marksheetCards.values()].map((card) => (
               <li
-                key={card.offeringId}
+                key={card.courseId}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3"
                 data-testid="hub-marksheet-card"
               >
@@ -216,7 +218,7 @@ export default async function MarksHubPage() {
                   </span>
                 </span>
                 <Link
-                  href={`/app/offerings/${card.offeringId}/marksheet`}
+                  href={`/app/courses/${card.courseId}/marksheet`}
                   className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
                   data-testid="marksheet-link"
                 >

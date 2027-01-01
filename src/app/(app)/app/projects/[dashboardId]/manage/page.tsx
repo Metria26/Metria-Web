@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { isCourseOwnerStaff } from "@/features/projects/access";
 import { DashboardForm } from "@/features/projects/ui/dashboard-form";
 import { FormBuilder, type FieldRow } from "@/features/projects/ui/form-builder";
 import { toUniversityDateTimeInput } from "@/lib/time-format";
@@ -28,47 +29,41 @@ export default async function ManageProjectDashboardPage({
     data: { user },
   } = await supabase.auth.getUser();
   const { data: profile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
   const { data: dashboard } = await supabase
     .from("project_dashboards")
     .select(
-      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_individual, allow_student_groups, allow_project_links, min_members, max_members, group_id_prefix, offering_id",
+      "id, title, description, instructions, status, opens_at, deadline_at, late_allowed, allow_edit_after_submission, allow_member_changes_after_submission, require_member_change_approval, allow_individual, allow_student_groups, allow_project_links, min_members, max_members, group_id_prefix, course_id",
     )
     .eq("id", dashboardId)
     .maybeSingle();
   if (!dashboard) notFound();
 
-  const { data: staffRow } = profile
-    ? await supabase
-        .from("offering_staff")
-        .select("id")
-        .eq("offering_id", dashboard.offering_id)
-        .eq("profile_id", profile.id)
-        .maybeSingle()
-    : { data: null };
-  if (!staffRow) notFound(); // students never reach TA settings
+  if (!(await isCourseOwnerStaff(supabase, profile, dashboard.course_id))) notFound();
 
-  const { data: offering } = await supabase
-    .from("course_offerings")
-    .select("id, offering_code, courses(code, title)")
-    .eq("id", dashboard.offering_id)
+  const { data: course } = await supabase
+    .from("courses")
+    .select("id, code, title")
+    .eq("id", dashboard.course_id)
     .maybeSingle();
 
   const { data: sectionsRes } = await supabase
     .from("sections")
-    .select("id, section_code, offering_id")
-    .eq("offering_id", dashboard.offering_id);
+    .select("id, section_code, course_id")
+    .eq("course_id", dashboard.course_id);
 
-  const offeringRow = (offering ?? null) as {
+  const courseRow = (course ?? null) as {
     id: string;
-    offering_code: string;
-    courses: { code: string; title: string } | null;
+    code: string;
+    title: string;
   } | null;
-  const offeringLabel = offeringRow
-    ? `${offeringRow.courses?.code ?? ""} ${offeringRow.courses?.title ?? ""} (${offeringRow.offering_code})`.trim()
-    : "";
+  const courseLabel = courseRow ? `${courseRow.code} — ${courseRow.title}` : "";
 
   const { data: fieldsRes } = await supabase
     .from("project_dashboard_fields")
@@ -93,21 +88,21 @@ export default async function ManageProjectDashboardPage({
       <h1 className="text-2xl font-bold" data-testid="manage-title">
         {t("manage.title")}
       </h1>
-      <p className="mt-1 text-sm text-muted-foreground">{offeringLabel}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{courseLabel}</p>
 
       <section className="mt-8 grid gap-6">
         <h2 className="text-lg font-semibold">{t("manage.settingsHeading")}</h2>
         <DashboardForm
           mode="edit"
           dashboardId={dashboard.id}
-          offerings={[{ id: dashboard.offering_id, label: offeringLabel || dashboard.offering_id }]}
+          courses={[{ id: dashboard.course_id, label: courseLabel || dashboard.course_id }]}
           sections={(
             (sectionsRes ?? []) as unknown as {
               id: string;
               section_code: string;
-              offering_id: string;
+              course_id: string;
             }[]
-          ).map((row) => ({ id: row.id, label: row.section_code, offeringId: row.offering_id }))}
+          ).map((row) => ({ id: row.id, label: row.section_code, courseId: row.course_id }))}
           defaults={{
             title: dashboard.title,
             description: dashboard.description,

@@ -13,7 +13,7 @@ import {
 import { privateRpc } from "@/features/marks/rpc";
 
 /**
- * POST /api/imports/{id}/confirm (api-contracts.md): offering staff + matching
+ * POST /api/imports/{id}/confirm (api-contracts.md): Course owner + matching
  * idempotency key, then private.confirm_mark_import applies the preview
  * atomically (marks + mark_history in one transaction). Retrying an applied
  * batch returns the same stored counts — same result on retry (P9).
@@ -43,8 +43,8 @@ export async function POST(
     return errorResponse("validation_error", correlationId, zodFieldErrors(parsed.error));
   }
 
-  // Staff-scoped read (RLS import_batches_staff_read): a batch from another
-  // tenant or an unstaffed offering is indistinguishable from a missing one.
+  // Owner-scoped read (RLS import_batches_staff_read): a batch from another
+  // tenant or a Course the caller does not own is indistinguishable from missing.
   const { data: batch } = await supabase
     .from("import_batches")
     .select("id, idempotency_key")

@@ -18,7 +18,7 @@ export type NavItem = {
 /** Compact desktop sidebar: full navigation (design-system.md L11). */
 export const sidebarNav: NavItem[] = [
   { key: "dashboard", href: "/app", icon: LayoutDashboard },
-  { key: "courses", href: "/app/offerings", icon: GraduationCap },
+  { key: "courses", href: "/app/courses", icon: GraduationCap },
   { key: "projects", href: "/app/projects", icon: Briefcase },
   { key: "bookings", href: "/app/bookings", icon: CalendarCheck },
   { key: "calendar", href: "/app/calendar", icon: CalendarDays },
@@ -29,7 +29,7 @@ export const sidebarNav: NavItem[] = [
 /** Persistent mobile bottom nav for core student flows (design-system.md L11). */
 export const bottomNav: NavItem[] = [
   { key: "dashboard", href: "/app", icon: LayoutDashboard },
-  { key: "courses", href: "/app/offerings", icon: GraduationCap },
+  { key: "courses", href: "/app/courses", icon: GraduationCap },
   { key: "bookings", href: "/app/bookings", icon: CalendarCheck },
   { key: "calendar", href: "/app/calendar", icon: CalendarDays },
   { key: "messages", href: "/app/messages", icon: MessageSquare },

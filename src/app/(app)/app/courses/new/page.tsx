@@ -1,36 +1,43 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { CourseForm, OfferingForm } from "@/features/academics/ui/forms";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
+import { CourseForm } from "@/features/academics/ui/forms";
 
 export const metadata: Metadata = {
-  title: "New offering",
+  title: "New Course",
 };
 
-// Per-user, RLS-scoped data behind auth: this route is allowed to block
-// (same rationale as the (app) layout's instant=false).
 export const instant = false;
 
-type OptionRow = { id: string; label: string };
-
-export default async function NewOfferingPage() {
-  // Per-user dynamic data behind auth — request-time only (blocking-prerender
-  // current-time insight: supabase session math runs Date.now()).
+export default async function NewCoursePage() {
   await connection();
-  const t = await getTranslations("Offerings");
+  const t = await getTranslations("Courses");
   const supabase = await createClient();
 
-  // Member-read RLS scopes every list to the caller's tenant.
-  const [courses, terms, departments] = await Promise.all([
-    supabase.from("courses").select("id, code, title").order("code"),
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth/sign-in");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, university_id")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+
+  if (!profile) redirect("/app/courses");
+
+  const roles = await loadViewerRoleInfo(supabase, profile.id, profile.university_id);
+  if (!roles.canTeach) redirect("/app/courses");
+
+  const [terms, departments] = await Promise.all([
     supabase.from("terms").select("id, name").order("starts_on", { ascending: false }),
     supabase.from("departments").select("id, name").order("name"),
   ]);
 
-  const courseOptions = ((courses.data ?? []) as { id: string; code: string; title: string }[]).map(
-    (row) => ({ id: row.id, label: `${row.code} — ${row.title}` }),
-  ) satisfies OptionRow[];
   const termOptions = ((terms.data ?? []) as { id: string; name: string }[]).map((row) => ({
     id: row.id,
     label: row.name,
@@ -40,30 +47,19 @@ export default async function NewOfferingPage() {
   );
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       <div className="grid gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("newOffering")}</h1>
-        <p className="text-sm text-muted-foreground">{t("newOfferingHint")}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("newCourse")}</h1>
+        <p className="text-sm text-muted-foreground">{t("newCourseHint")}</p>
       </div>
 
-      <section className="grid gap-3" aria-labelledby="course-heading">
-        <h2 id="course-heading" className="text-lg font-semibold">
-          {t("sections.createCourse")}
-        </h2>
-        <CourseForm departments={departmentOptions} />
-      </section>
+      {termOptions.length === 0 ? (
+        <p className="text-sm text-muted-foreground" data-testid="course-form-hint">
+          {t("courseNeedsTerm")}
+        </p>
+      ) : null}
 
-      <section className="grid gap-3" aria-labelledby="offering-heading">
-        <h2 id="offering-heading" className="text-lg font-semibold">
-          {t("sections.createOffering")}
-        </h2>
-        {courseOptions.length === 0 || termOptions.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="offering-form-hint">
-            {t("offeringNeedsCourseTerm")}
-          </p>
-        ) : null}
-        <OfferingForm courses={courseOptions} terms={termOptions} />
-      </section>
+      <CourseForm departments={departmentOptions} terms={termOptions} />
     </div>
   );
 }

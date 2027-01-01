@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { deletePeriodAction } from "@/features/booking/actions";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { ConfirmDeleteDialogButton } from "@/components/ui/confirm-delete-dialog";
 import { formatDateTime } from "@/lib/time-format";
 
@@ -20,7 +21,7 @@ type PeriodRow = {
   starts_at: string;
   ends_at: string;
   cutoff_hours: number;
-  offering_id: string;
+  course_id: string;
   section_id: string;
 };
 
@@ -31,57 +32,61 @@ export default async function BookingsPage() {
 
   const { data: periods } = await supabase
     .from("evaluation_periods")
-    .select("id, title, starts_at, ends_at, cutoff_hours, offering_id, section_id")
+    .select("id, title, starts_at, ends_at, cutoff_hours, course_id, section_id")
     .order("starts_at", { ascending: true });
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  let staffedOfferingIds: string[] = [];
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("auth_user_id", user.id)
-      .maybeSingle();
-    if (profile) {
-      const { data: staffRows } = await supabase
-        .from("offering_staff")
-        .select("offering_id")
-        .eq("profile_id", profile.id);
-      staffedOfferingIds = (staffRows ?? []).map((row) => row.offering_id);
-    }
-  }
+  const { data: profile } = user
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
+    : { data: null };
 
-  const offeringIds = [...new Set((periods ?? []).map((period) => period.offering_id))];
+  const roles = profile
+    ? await loadViewerRoleInfo(supabase, profile.id, profile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
+  const { data: adminRow } = profile
+    ? await supabase
+        .from("platform_admins")
+        .select("id")
+        .eq("profile_id", profile.id)
+        .is("revoked_at", null)
+        .maybeSingle()
+    : { data: null };
+  const isAdmin = !!adminRow;
+
+  let ownedCourseIds: string[] = [];
+  if (profile && (roles.canTeach || isAdmin)) {
+    let ownedQuery = supabase.from("courses").select("id, code, title, owner_profile_id");
+    if (!isAdmin) ownedQuery = ownedQuery.eq("owner_profile_id", profile.id);
+    const { data: ownedCourses } = await ownedQuery;
+    ownedCourseIds = ((ownedCourses ?? []) as { id: string }[]).map((course) => course.id);
+  }
+  const canManage = ownedCourseIds.length > 0;
+
+  const courseIds = [...new Set((periods ?? []).map((period) => period.course_id))];
   const sectionIds = [...new Set((periods ?? []).map((period) => period.section_id))];
-  const [offeringsRes, sectionsRes] = await Promise.all([
-    offeringIds.length > 0
-      ? supabase
-          .from("course_offerings")
-          .select("id, offering_code, courses(code, title)")
-          .in("id", offeringIds)
-      : Promise.resolve({
-          data: [] as {
-            id: string;
-            offering_code: string;
-            courses: { code: string; title: string } | null;
-          }[],
-        }),
+  const [coursesRes, sectionsRes] = await Promise.all([
+    courseIds.length > 0
+      ? supabase.from("courses").select("id, code, title").in("id", courseIds)
+      : Promise.resolve({ data: [] as { id: string; code: string; title: string }[] }),
     sectionIds.length > 0
       ? supabase.from("sections").select("id, section_code").in("id", sectionIds)
       : Promise.resolve({ data: [] as { id: string; section_code: string }[] }),
   ]);
 
-  const offeringRows = (offeringsRes.data ?? []) as unknown as {
-    id: string;
-    offering_code: string;
-    courses: { code: string; title: string } | null;
-  }[];
-  const offeringLabels = new Map(offeringRows.map((offering) => [offering.id, offering]));
+  const courseRows = (coursesRes.data ?? []) as { id: string; code: string; title: string }[];
+  const courseLabels = new Map(courseRows.map((course) => [course.id, course]));
   const sectionLabels = new Map(
-    (sectionsRes.data ?? []).map((section) => [section.id, section.section_code]),
+    ((sectionsRes.data ?? []) as { id: string; section_code: string }[]).map((section) => [
+      section.id,
+      section.section_code,
+    ]),
   );
 
   const rows = (periods ?? []) as PeriodRow[];
@@ -93,7 +98,7 @@ export default async function BookingsPage() {
           <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t("hubHint")}</p>
         </div>
-        {staffedOfferingIds.length > 0 ? (
+        {canManage ? (
           <Link
             href="/app/bookings/new"
             className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
@@ -109,11 +114,11 @@ export default async function BookingsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2" data-testid="booking-periods">
           {rows.map((period) => {
-            const offering = offeringLabels.get(period.offering_id);
-            const courseCode = offering?.courses?.code ?? offering?.offering_code ?? "";
-            const courseTitle = offering?.courses?.title ?? "";
+            const course = courseLabels.get(period.course_id);
+            const courseCode = course?.code ?? "";
+            const courseTitle = course?.title ?? "";
             const sectionCode = sectionLabels.get(period.section_id) ?? "";
-            const canDelete = staffedOfferingIds.includes(period.offering_id);
+            const canDelete = isAdmin || ownedCourseIds.includes(period.course_id);
             return (
               <div
                 key={period.id}

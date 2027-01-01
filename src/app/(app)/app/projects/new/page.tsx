@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { DashboardForm } from "@/features/projects/ui/dashboard-form";
 
 export const metadata: Metadata = {
@@ -19,7 +20,11 @@ export default async function NewProjectDashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const { data: profile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
   if (!profile) {
@@ -31,43 +36,37 @@ export default async function NewProjectDashboardPage() {
     );
   }
 
-  const { data: staffRows } = await supabase
-    .from("offering_staff")
-    .select("offering_id")
-    .eq("profile_id", profile.id);
-  const offeringIds = [...new Set((staffRows ?? []).map((row) => row.offering_id))];
+  const roles = await loadViewerRoleInfo(supabase, profile.id, profile.university_id);
+  let courseRows: { id: string; code: string; title: string }[] = [];
+  if (roles.canTeach) {
+    const { data } = await supabase
+      .from("courses")
+      .select("id, code, title")
+      .eq("owner_profile_id", profile.id)
+      .order("code");
+    courseRows = (data ?? []) as { id: string; code: string; title: string }[];
+  }
+  const courseIds = courseRows.map((row) => row.id);
 
-  const [offeringsRes, sectionsRes] = await Promise.all([
-    offeringIds.length > 0
-      ? supabase
-          .from("course_offerings")
-          .select("id, offering_code, courses(code, title)")
-          .in("id", offeringIds)
-      : Promise.resolve({ data: [] as unknown[] }),
-    offeringIds.length > 0
-      ? supabase
+  const sectionsRes =
+    courseIds.length > 0
+      ? await supabase
           .from("sections")
-          .select("id, section_code, offering_id")
-          .in("offering_id", offeringIds)
-      : Promise.resolve({ data: [] as unknown[] }),
-  ]);
+          .select("id, section_code, course_id")
+          .in("course_id", courseIds)
+          .order("section_code")
+      : { data: [] as { id: string; section_code: string; course_id: string }[] };
 
-  const offerings = (
-    (offeringsRes.data ?? []) as {
-      id: string;
-      offering_code: string;
-      courses: { code: string; title: string } | null;
-    }[]
-  )
+  const courses = courseRows
     .map((row) => ({
       id: row.id,
-      label: `${row.courses?.code ?? ""} ${row.courses?.title ?? ""} (${row.offering_code})`.trim(),
+      label: `${row.code} — ${row.title}`,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const sections = (
-    (sectionsRes.data ?? []) as { id: string; section_code: string; offering_id: string }[]
-  ).map((row) => ({ id: row.id, label: row.section_code, offeringId: row.offering_id }));
+    (sectionsRes.data ?? []) as { id: string; section_code: string; course_id: string }[]
+  ).map((row) => ({ id: row.id, label: row.section_code, courseId: row.course_id }));
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -76,12 +75,12 @@ export default async function NewProjectDashboardPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("new.subtitle")}</p>
       <div className="mt-6">
-        {offerings.length === 0 ? (
+        {courses.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("new.noOfferings")}
+            {t("new.noCourses")}
           </p>
         ) : (
-          <DashboardForm offerings={offerings} sections={sections} mode="create" />
+          <DashboardForm courses={courses} sections={sections} mode="create" />
         )}
       </div>
     </main>

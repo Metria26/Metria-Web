@@ -4,25 +4,27 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/states/empty-state";
 import { createClient } from "@/lib/supabase/server";
-import { deleteOfferingAction } from "@/features/academics/actions";
+import { deleteCourseAction } from "@/features/academics/actions";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { ConfirmDeleteDialogButton } from "@/components/ui/confirm-delete-dialog";
 
 export const metadata: Metadata = {
-  title: "Offerings",
+  title: "Courses",
 };
 
 export const instant = false;
 
-type OfferingRow = {
+type CourseRow = {
   id: string;
-  offering_code: string;
+  code: string;
+  title: string;
   term_id: string;
-  courses: { code: string; title: string } | null;
+  owner_profile_id: string;
 };
 
-export default async function OfferingsPage() {
+export default async function CoursesPage() {
   await connection();
-  const t = await getTranslations("Offerings");
+  const t = await getTranslations("Courses");
   const supabase = await createClient();
 
   const {
@@ -30,7 +32,11 @@ export default async function OfferingsPage() {
   } = await supabase.auth.getUser();
 
   const { data: userProfile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
+    ? await supabase
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
     : { data: null };
 
   const { data: adminRow } = userProfile
@@ -43,60 +49,61 @@ export default async function OfferingsPage() {
     : { data: null };
 
   const isAdmin = !!adminRow;
+  const roles = userProfile
+    ? await loadViewerRoleInfo(supabase, userProfile.id, userProfile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
 
-  let offeringQuery = supabase
-    .from("course_offerings")
-    .select("id, offering_code, term_id, courses ( code, title )")
-    .order("created_at", { ascending: false });
-  let staffedOfferingIds: string[] = [];
-
-  if (!isAdmin && userProfile) {
-    // Check if user is staff (TA/Teacher)
-    const { data: staffRows } = await supabase
-      .from("offering_staff")
-      .select("offering_id")
-      .eq("profile_id", userProfile.id);
-    const staffOfferingIds = (staffRows ?? []).map((r) => r.offering_id);
-    staffedOfferingIds = staffOfferingIds;
-
-    if (staffOfferingIds.length > 0) {
-      offeringQuery = offeringQuery.in("id", staffOfferingIds);
-    } else {
-      // Student: check enrollments
-      const { data: myEnrollments } = await supabase
-        .from("enrollments")
-        .select("section_id")
-        .eq("profile_id", userProfile.id);
-      const sectionIds = (myEnrollments ?? []).map((e) => e.section_id);
-
-      let enrolledOfferingIds: string[] = [];
-      if (sectionIds.length > 0) {
-        const { data: secs } = await supabase
-          .from("sections")
-          .select("offering_id")
-          .in("id", sectionIds);
-        enrolledOfferingIds = (secs ?? []).map((s) => s.offering_id);
-      }
-
-      if (enrolledOfferingIds.length > 0) {
-        offeringQuery = offeringQuery.in("id", enrolledOfferingIds);
-      } else {
-        offeringQuery = offeringQuery.eq("id", "00000000-0000-0000-0000-000000000000");
-      }
-    }
-  }
-
-  const [offeringsRes, termsRes] = await Promise.all([
-    offeringQuery,
+  const [coursesRes, termsRes] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id, code, title, term_id, owner_profile_id")
+      .order("created_at", { ascending: false }),
     supabase.from("terms").select("id, name"),
   ]);
 
+  const allCourses = (coursesRes.data ?? []) as CourseRow[];
   const termsById = new Map(
     ((termsRes.data ?? []) as { id: string; name: string }[]).map((term) => [term.id, term.name]),
   );
-  const offerings = ((offeringsRes.data ?? []) as unknown as OfferingRow[]).map((offering) => ({
-    ...offering,
-    termName: offering.term_id ? (termsById.get(offering.term_id) ?? null) : null,
+
+  let enrolledCourseIds = new Set<string>();
+  if (userProfile) {
+    const { data: myEnrollments } = await supabase
+      .from("enrollments")
+      .select("section_id")
+      .eq("profile_id", userProfile.id)
+      .eq("status", "active");
+    const sectionIds = (myEnrollments ?? []).map((row) => row.section_id);
+    if (sectionIds.length > 0) {
+      const { data: sections } = await supabase
+        .from("sections")
+        .select("course_id")
+        .in("id", sectionIds);
+      enrolledCourseIds = new Set(
+        ((sections ?? []) as { course_id: string }[]).map((section) => section.course_id),
+      );
+    }
+  }
+
+  const ownedCourseIds = new Set(
+    userProfile && roles.canTeach
+      ? allCourses
+          .filter((course) => course.owner_profile_id === userProfile.id)
+          .map((course) => course.id)
+      : [],
+  );
+
+  const visibleCourses = isAdmin
+    ? allCourses
+    : allCourses.filter(
+        (course) => ownedCourseIds.has(course.id) || enrolledCourseIds.has(course.id),
+      );
+
+  const courses = visibleCourses.map((course) => ({
+    ...course,
+    termName: course.term_id ? (termsById.get(course.term_id) ?? null) : null,
+    isOwner: ownedCourseIds.has(course.id),
+    isEnrolled: enrolledCourseIds.has(course.id),
   }));
 
   return (
@@ -105,44 +112,44 @@ export default async function OfferingsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Courses and offerings managed by you.
+            Courses you own and Courses you are enrolled in.
           </p>
         </div>
-        <Link
-          href="/app/offerings/new"
-          className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
-          data-testid="new-offering-link"
-        >
-          + {t("newOffering")}
-        </Link>
+        {roles.canTeach ? (
+          <Link
+            href="/app/courses/new"
+            className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
+            data-testid="new-course-link"
+          >
+            + {t("newCourse")}
+          </Link>
+        ) : null}
       </div>
 
-      {offerings.length === 0 ? (
+      {courses.length === 0 ? (
         <EmptyState
           title={t("empty.title")}
           description={t("empty.body")}
-          action={{ href: "/app/offerings/new", label: t("newOffering") }}
+          action={roles.canTeach ? { href: "/app/courses/new", label: t("newCourse") } : undefined}
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2" data-testid="offerings-list">
-          {offerings.map((offering) => {
-            const canDelete = staffedOfferingIds.includes(offering.id);
+        <ul className="grid gap-3 sm:grid-cols-2" data-testid="courses-list">
+          {courses.map((course) => {
+            const canDelete = isAdmin || course.isOwner;
             return (
-              <li key={offering.id} className="flex flex-col">
+              <li key={course.id} className="flex flex-col">
                 <Link
-                  href={`/app/offerings/${offering.id}`}
+                  href={`/app/courses/${course.id}`}
                   className="flex items-center justify-between rounded-xl border bg-card p-5 transition-all hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
-                  data-testid="offering-item"
+                  data-testid="course-item"
                 >
                   <span className="grid gap-1">
                     <span className="font-semibold text-base">
-                      {offering.courses
-                        ? `${offering.courses.code} — ${offering.courses.title}`
-                        : offering.offering_code}
+                      {course.code} — {course.title}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {offering.offering_code}
-                      {offering.termName ? ` · ${offering.termName}` : ""}
+                      {course.termName ?? ""}
+                      {course.isOwner ? " · Owner TA" : course.isEnrolled ? " · Enrolled" : ""}
                     </span>
                   </span>
                   <span aria-hidden className="text-muted-foreground text-lg">
@@ -152,12 +159,12 @@ export default async function OfferingsPage() {
                 {canDelete ? (
                   <div className="mt-2 flex justify-end">
                     <ConfirmDeleteDialogButton
-                      label={t("actions.deleteOffering")}
-                      confirmMessage={t("confirm.deleteOffering", { code: offering.offering_code })}
-                      requireTyping={offering.offering_code}
-                      hiddenFields={{ offeringId: offering.id, force: "true" }}
-                      action={deleteOfferingAction}
-                      testId={`delete-offering-${offering.id.slice(0, 8)}`}
+                      label={t("actions.deleteCourse")}
+                      confirmMessage={t("confirm.deleteCourse", { code: course.code })}
+                      requireTyping={course.code}
+                      hiddenFields={{ courseId: course.id, force: "true" }}
+                      action={deleteCourseAction}
+                      testId={`delete-course-${course.id.slice(0, 8)}`}
                       buttonClass="inline-flex h-8 items-center rounded-lg border border-destructive/40 bg-background px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
                     />
                   </div>

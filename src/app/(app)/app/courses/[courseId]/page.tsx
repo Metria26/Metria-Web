@@ -14,7 +14,8 @@ import {
 } from "@/features/academics/actions";
 import { compareStudentsByEmail } from "@/lib/student-sort";
 import { ConfirmDeleteDialogButton } from "@/components/ui/confirm-delete-dialog";
-import { loadOfferingAnalytics } from "@/features/academics/analytics";
+import { loadCourseAnalytics } from "@/features/academics/analytics";
+import { loadViewerRoleInfo } from "@/features/academics/viewer";
 import { AssessmentForm, EnrollmentForm, SectionForm } from "@/features/academics/ui/forms";
 import { AnnouncementForm as AnnouncementComposer } from "@/features/academics/ui/announcement-editor";
 import { AnnouncementList } from "@/features/academics/ui/announcement-list";
@@ -22,7 +23,7 @@ import { EnrollmentImportPanel } from "@/features/academics/ui/enrollment-import
 import { TaAnalytics } from "@/features/academics/ui/ta-analytics";
 
 export const metadata: Metadata = {
-  title: "Offering Hub",
+  title: "Course Hub",
 };
 
 export const instant = false;
@@ -53,62 +54,88 @@ type PendingInviteRow = {
   section_id: string;
 };
 
-export default async function OfferingDetailPage({
+export default async function CourseDetailPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ offeringId: string }>;
+  params: Promise<{ courseId: string }>;
   searchParams: Promise<{ sectionId?: string; tab?: string }>;
 }) {
-  const { offeringId } = await params;
+  const { courseId } = await params;
   const { sectionId, tab = "hub" } = await searchParams;
 
   await connection();
-  const t = await getTranslations("Offerings");
+  const t = await getTranslations("Courses");
   const supabase = await createClient();
 
-  const [offeringRes, termsRes] = await Promise.all([
+  const [courseRes, termsRes] = await Promise.all([
     supabase
-      .from("course_offerings")
-      .select("id, offering_code, term_id, courses ( code, title )")
-      .eq("id", offeringId)
+      .from("courses")
+      .select("id, code, title, term_id, owner_profile_id")
+      .eq("id", courseId)
       .maybeSingle(),
     supabase.from("terms").select("id, name"),
   ]);
 
-  if (!offeringRes.data) {
+  if (!courseRes.data) {
     notFound();
   }
 
-  const offeringRow = offeringRes.data as unknown as {
+  const courseRow = courseRes.data as unknown as {
     id: string;
-    offering_code: string;
+    code: string;
+    title: string;
     term_id: string;
-    courses: { code: string; title: string } | null;
+    owner_profile_id: string;
   };
   const termName = ((termsRes.data ?? []) as { id: string; name: string }[]).find(
-    (term) => term.id === offeringRow.term_id,
+    (term) => term.id === courseRow.term_id,
   )?.name;
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   const { data: viewerProfile } = user
-    ? await supabase.from("profiles").select("id").eq("auth_user_id", user.id).maybeSingle()
-    : { data: null };
-  const { data: viewerStaffRows } = viewerProfile
     ? await supabase
-        .from("offering_staff")
+        .from("profiles")
+        .select("id, university_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle()
+    : { data: null };
+
+  const roles = viewerProfile
+    ? await loadViewerRoleInfo(supabase, viewerProfile.id, viewerProfile.university_id)
+    : { roleNames: [], canTeach: false, isStudent: false };
+
+  const { data: adminRow } = viewerProfile
+    ? await supabase
+        .from("platform_admins")
         .select("id")
-        .eq("offering_id", offeringId)
         .eq("profile_id", viewerProfile.id)
-    : { data: [] as { id: string }[] };
-  const viewerIsStaff = (viewerStaffRows ?? []).length > 0;
+        .is("revoked_at", null)
+        .maybeSingle()
+    : { data: null };
+  const isAdmin = !!adminRow;
+
+  const { data: ownerProfileRow } = await supabase
+    .from("profiles")
+    .select("id, display_name, email")
+    .eq("id", courseRow.owner_profile_id)
+    .maybeSingle();
+  const ownerProfile = ownerProfileRow as {
+    id: string;
+    display_name: string | null;
+    email: string | null;
+  } | null;
+
+  const viewerIsStaff =
+    isAdmin ||
+    (!!viewerProfile && viewerProfile.id === courseRow.owner_profile_id && roles.canTeach);
 
   const sectionsRes = await supabase
     .from("sections")
     .select("id, section_code, capacity")
-    .eq("offering_id", offeringId)
+    .eq("course_id", courseId)
     .order("section_code");
   const sections = (sectionsRes.data ?? []) as SectionRow[];
 
@@ -116,7 +143,7 @@ export default async function OfferingDetailPage({
     supabase
       .from("assessments")
       .select("id, title, assessment_type, total, weight, visibility, section_id")
-      .eq("offering_id", offeringId)
+      .eq("course_id", courseId)
       .order("created_at"),
     sections.length > 0
       ? supabase
@@ -180,10 +207,10 @@ export default async function OfferingDetailPage({
       : { data: [] as PendingInviteRow[] };
   const pendingInvites = (pendingInvitesRes.data ?? []) as PendingInviteRow[];
 
-  let analytics: Awaited<ReturnType<typeof loadOfferingAnalytics>> | null = null;
+  let analytics: Awaited<ReturnType<typeof loadCourseAnalytics>> | null = null;
   if (viewerIsStaff) {
     try {
-      analytics = await loadOfferingAnalytics(supabase, offeringId);
+      analytics = await loadCourseAnalytics(supabase, courseId);
     } catch {
       analytics = null;
     }
@@ -287,27 +314,47 @@ export default async function OfferingDetailPage({
     }
   }
 
+  const staffPanel = (
+    <div className="rounded-xl border bg-card p-4 text-sm" data-testid="course-staff-panel">
+      <h2 className="font-semibold">{t("staffPanel.title")}</h2>
+      <p className="text-xs text-muted-foreground">{t("staffPanel.readOnlyHint")}</p>
+      <div className="mt-2 grid gap-1">
+        <p>
+          <span className="font-medium">{t("staffPanel.ownerLabel")}:</span>{" "}
+          {ownerProfile?.display_name || ownerProfile?.email || t("staffPanel.noOwner")}
+          {viewerIsStaff && ownerProfile?.email ? ` (${ownerProfile.email})` : ""}
+        </p>
+        <p>
+          <span className="font-medium">{t("staffPanel.sectionsLabel")}:</span>{" "}
+          {sections.length > 0
+            ? sections.map((section) => section.section_code).join(", ")
+            : t("empty.sectionsTitle")}
+        </p>
+      </div>
+    </div>
+  );
+
   // STEP 2: SECTION SELECTION VIEW (if no sectionId selected)
   if (!sectionId || !selectedSection) {
     return (
       <div className="flex flex-col gap-8 max-w-3xl mx-auto py-4">
         <div className="grid gap-1">
           <Link
-            href="/app/offerings"
+            href="/app/courses"
             className="text-sm text-muted-foreground hover:underline"
-            data-testid="back-to-offerings"
+            data-testid="back-to-courses"
           >
             ← {t("backToList")}
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="offering-title">
-            {offeringRow.courses
-              ? `${offeringRow.courses.code} — ${offeringRow.courses.title}`
-              : offeringRow.offering_code}
+          <h1 className="text-3xl font-bold tracking-tight" data-testid="course-title">
+            {courseRow.code} — {courseRow.title}
           </h1>
-          <p className="text-sm text-muted-foreground" data-testid="offering-meta">
-            {offeringRow.offering_code} {termName ? `· ${termName}` : ""}
+          <p className="text-sm text-muted-foreground" data-testid="course-meta">
+            {courseRow.code} {termName ? `· ${termName}` : ""}
           </p>
         </div>
+
+        {staffPanel}
 
         <div className="rounded-xl border bg-card p-6 shadow-sm">
           <h2 className="text-lg font-semibold mb-2">Select Section</h2>
@@ -319,7 +366,7 @@ export default async function OfferingDetailPage({
           {sections.length === 0 ? (
             <div className="space-y-4">
               <EmptyState title={t("empty.sectionsTitle")} description={t("empty.sectionsBody")} />
-              {viewerIsStaff ? <SectionForm offeringId={offeringId} /> : null}
+              {viewerIsStaff ? <SectionForm courseId={courseId} /> : null}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -329,7 +376,7 @@ export default async function OfferingDetailPage({
                   className="flex items-center justify-between gap-2 rounded-xl border bg-background p-4"
                 >
                   <Link
-                    href={`/app/offerings/${offeringId}?sectionId=${section.id}`}
+                    href={`/app/courses/${courseId}?sectionId=${section.id}`}
                     className="flex-1 transition-all hover:border-primary hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring"
                     data-testid="section-item"
                   >
@@ -351,7 +398,7 @@ export default async function OfferingDetailPage({
                         counts: sectionDeleteSummaries.get(section.id) ?? "",
                       })}
                       requireTyping={section.section_code}
-                      hiddenFields={{ sectionId: section.id, offeringId, force: "true" }}
+                      hiddenFields={{ sectionId: section.id, courseId, force: "true" }}
                       action={deleteSectionAction}
                       testId={`delete-section-${section.id.slice(0, 8)}`}
                       buttonClass="inline-flex h-8 items-center rounded-lg border border-destructive/40 bg-background px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
@@ -365,7 +412,7 @@ export default async function OfferingDetailPage({
           {viewerIsStaff && sections.length > 0 ? (
             <div className="mt-8 pt-6 border-t">
               <h3 className="text-sm font-semibold mb-3">Add Another Section</h3>
-              <SectionForm offeringId={offeringId} />
+              <SectionForm courseId={courseId} />
             </div>
           ) : null}
         </div>
@@ -395,12 +442,12 @@ export default async function OfferingDetailPage({
   // STEP 4: SPECIFIC FEATURE VIEW OR STEP 3: FEATURE HUB
   return (
     <div className="flex flex-col gap-8">
-      {/* Header with Offering & Selected Section */}
+      {/* Header with Course & Selected Section */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
         <div className="grid gap-1">
           <div className="flex items-center gap-2">
             <Link
-              href={`/app/offerings/${offeringId}`}
+              href={`/app/courses/${courseId}`}
               className="text-sm text-muted-foreground hover:underline"
             >
               ← Change Section
@@ -410,20 +457,18 @@ export default async function OfferingDetailPage({
               Section: {selectedSection.section_code}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight" data-testid="offering-title">
-            {offeringRow.courses
-              ? `${offeringRow.courses.code} — ${offeringRow.courses.title}`
-              : offeringRow.offering_code}
+          <h1 className="text-2xl font-semibold tracking-tight" data-testid="course-title">
+            {courseRow.code} — {courseRow.title}
           </h1>
-          <p className="text-sm text-muted-foreground" data-testid="offering-meta">
-            {offeringRow.offering_code} {termName ? `· ${termName}` : ""}
+          <p className="text-sm text-muted-foreground" data-testid="course-meta">
+            {courseRow.code} {termName ? `· ${termName}` : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {viewerHasMarks ? (
             <Link
-              href={`/app/offerings/${offeringId}/marksheet`}
+              href={`/app/courses/${courseId}/marksheet`}
               className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
               data-testid="marksheet-link"
             >
@@ -433,11 +478,13 @@ export default async function OfferingDetailPage({
         </div>
       </div>
 
+      {staffPanel}
+
       {/* Breadcrumb back to Hub if inside a specific feature */}
       {tab !== "hub" ? (
         <div>
           <Link
-            href={`/app/offerings/${offeringId}?sectionId=${sectionId}`}
+            href={`/app/courses/${courseId}?sectionId=${sectionId}`}
             className="inline-flex items-center text-sm font-medium text-primary hover:underline"
             data-testid="hub-back"
           >
@@ -459,7 +506,7 @@ export default async function OfferingDetailPage({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Link
-              href={`/app/offerings/${offeringId}?sectionId=${sectionId}&tab=announcements`}
+              href={`/app/courses/${courseId}?sectionId=${sectionId}&tab=announcements`}
               className="group flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary hover:shadow-md"
               data-testid="hub-announcements"
             >
@@ -478,7 +525,7 @@ export default async function OfferingDetailPage({
             </Link>
 
             <Link
-              href={`/app/offerings/${offeringId}?sectionId=${sectionId}&tab=assessments`}
+              href={`/app/courses/${courseId}?sectionId=${sectionId}&tab=assessments`}
               className="group flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary hover:shadow-md"
               data-testid="hub-assessments"
             >
@@ -497,7 +544,7 @@ export default async function OfferingDetailPage({
             </Link>
 
             <Link
-              href={`/app/offerings/${offeringId}?sectionId=${sectionId}&tab=students`}
+              href={`/app/courses/${courseId}?sectionId=${sectionId}&tab=students`}
               className="group flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary hover:shadow-md"
               data-testid="hub-students"
             >
@@ -516,7 +563,7 @@ export default async function OfferingDetailPage({
             </Link>
 
             <Link
-              href={`/app/offerings/${offeringId}?sectionId=${sectionId}&tab=analytics`}
+              href={`/app/courses/${courseId}?sectionId=${sectionId}&tab=analytics`}
               className="group flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm transition-all hover:border-primary hover:shadow-md"
               data-testid="hub-analytics"
             >
@@ -570,7 +617,7 @@ export default async function OfferingDetailPage({
                         confirmMessage={t("confirm.deleteAnnouncement", {
                           title: announcement.title,
                         })}
-                        hiddenFields={{ announcementId: announcement.id, offeringId }}
+                        hiddenFields={{ announcementId: announcement.id, courseId }}
                         action={deleteAnnouncementAction}
                         testId="delete-announcement"
                       />
@@ -649,7 +696,7 @@ export default async function OfferingDetailPage({
                             }
                             hiddenFields={{
                               assessmentId: assessment.id,
-                              offeringId,
+                              courseId,
                               force: "true",
                             }}
                             action={deleteAssessmentAction}
@@ -666,7 +713,7 @@ export default async function OfferingDetailPage({
                   <h3 className="text-base font-semibold">Shared with all sections</h3>
                   <p className="text-sm text-muted-foreground">
                     These assessments were created without a section and apply to every section of
-                    the offering.
+                    the Course.
                   </p>
                   <ul className="grid gap-2">
                     {allSectionAssessments.map((assessment) => (
@@ -707,7 +754,7 @@ export default async function OfferingDetailPage({
                               }
                               hiddenFields={{
                                 assessmentId: assessment.id,
-                                offeringId,
+                                courseId,
                                 force: "true",
                               }}
                               action={deleteAssessmentAction}
@@ -727,7 +774,7 @@ export default async function OfferingDetailPage({
             <div className="mt-4 pt-6 border-t">
               <h3 className="text-sm font-semibold mb-3">Create Assessment</h3>
               <AssessmentForm
-                offeringId={offeringId}
+                courseId={courseId}
                 sections={selectedSectionOptions}
                 defaultSectionId={selectedSection.id}
               />
@@ -789,7 +836,7 @@ export default async function OfferingDetailPage({
                           name: profile?.display_name ?? t("unknownStudent"),
                           section: selectedSection.section_code,
                         })}
-                        hiddenFields={{ enrollmentId: enrollment.id, offeringId }}
+                        hiddenFields={{ enrollmentId: enrollment.id, courseId }}
                         action={deleteEnrollmentAction}
                         testId="delete-enrollment"
                       />
@@ -816,7 +863,7 @@ export default async function OfferingDetailPage({
                     </span>
                     <form action={removeEnrollmentInviteAction}>
                       <input type="hidden" name="inviteId" value={invite.id} />
-                      <input type="hidden" name="offeringId" value={offeringId} />
+                      <input type="hidden" name="courseId" value={courseId} />
                       <button
                         type="submit"
                         className="inline-flex h-9 items-center rounded-lg border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"

@@ -168,6 +168,22 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      { source: "/app/offerings", destination: "/app/courses", permanent: true },
+      { source: "/app/offerings/new", destination: "/app/courses/new", permanent: true },
+      {
+        source: "/app/offerings/:offeringId",
+        destination: "/app/courses/:courseId",
+        permanent: true,
+      },
+      {
+        source: "/app/offerings/:offeringId/marksheet",
+        destination: "/app/courses/:courseId/marksheet",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
